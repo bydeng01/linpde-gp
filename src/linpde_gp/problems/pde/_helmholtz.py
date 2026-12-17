@@ -114,8 +114,7 @@ class HelmholtzEquation(LinearPDE):
         Notes
         -----
         When both ``G_real`` and ``G_imag`` are scalars the operator is built
-        with a constant :math:`k^2 = \\rho\\omega^2 / (G' + iG'')`, exactly as
-        in earlier versions.
+        with a constant :math:`k^2 = \\rho\\omega^2 / (G' + iG'')`.
 
         When either ``G_real`` or ``G_imag`` is a
         ``pn.functions.Function``, the Helmholtz operator is built with a

@@ -197,7 +197,7 @@ def test_K_diagonal_PSD_real():
 
 
 def test_Ki0_vs_finite_difference():
-    """Ki0 must equal the finite difference of K w.r.t. the FIRST arg."""
+    """Ki0 must equal the finite difference of K w.r.t. the first arg."""
     rng = np.random.default_rng(1)
     posterior = _make_trivial_posterior_1d(lengthscale=0.7)
     adapter = LinPDEKernelAdapter(posterior)

@@ -4,7 +4,7 @@
 Covers the 2D extension
 (experiments/linpde_gp_constrained/poisson_2d_weak_form):
 
-  * Kernel adapter — the per-L block derivative path on VECTOR input:
+  * Kernel adapter — the per-L block derivative path on vector input:
       Ki0(X1, X2, i) matches central FD of K w.r.t. X1[a, i] for i in {0, 1};
       Kij(X1, X2, i, j) matches the 4-point mixed-difference stencil for all
       (i, j) in {(0,0), (0,1), (1,0), (1,1)}.

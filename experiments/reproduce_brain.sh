@@ -21,7 +21,7 @@ set -euo pipefail
 
 # Run from the repo root regardless of where this script lives or is invoked from
 # (every path below is repo-root-relative). Works with the script at the repo root
-# OR in experiments/.
+# or in experiments/.
 _self="$(cd "$(dirname "$0")" && pwd)"
 if [ -d "$_self/experiments" ]; then cd "$_self"; else cd "$_self/.."; fi
 
@@ -35,7 +35,7 @@ mkdir -p "$OUT"
 # Writes the per-case *_curl_main.* and *_curl_mismatch.* figures, and the log
 # from which the 7 OFAT rows are read.
 # ---------------------------------------------------------------------
-# One PROCESS PER CASE (not a single in-process --sweep): the 27-case sweep
+# One process per case (not a single in-process --sweep): the 27-case sweep
 # accumulates RAM (JAX/KeOps caches + the ~8.3k-voxel dense std evals) and the
 # OOM killer stops it ("Killed", SIGKILL, no traceback) around the 4th case on a
 # typical machine. Separate processes release memory between cases, keeping peak
@@ -71,7 +71,7 @@ python "$DRIVER" $ANCHOR --prior iid --lengthscale-mm 15 \
 python "$DRIVER" $ANCHOR --prior lmc --lmc-lengthscales 3,16 \
   2>&1 | tee "$OUT/ablation_lmc_3_16_rho0.log"
 
-# LMC 4/16 mm, rho = 0      -> 0.767 / 0.375 / 0.347  (champion / anchor)
+# LMC 4/16 mm, rho = 0      -> 0.767 / 0.375 / 0.347  (prior used in Table 1)
 python "$DRIVER" $ANCHOR --prior lmc --lmc-lengthscales 4,16 \
   2>&1 | tee "$OUT/ablation_lmc_4_16_rho0.log"
 
@@ -80,9 +80,8 @@ python "$DRIVER" $ANCHOR --prior lmc --lmc-lengthscales 4,16 --coreg-corr 0.6 \
   2>&1 | tee "$OUT/ablation_lmc_4_16_rho0.6.log"
 
 # ---------------------------------------------------------------------
-# Supporting -- loss tangent G''/G' over the brain mask (for the setup
-# text / Methods; resolves "~0.2-0.4" vs the data's ~0.5). Not a value in
-# the IV.E results text. Uses nibabel (available inside the container).
+# Supporting -- median loss tangent G''/G' over the brain mask, per subject
+# and frequency. Uses nibabel (available inside the container).
 # Expected medians: 30Hz ~0.36, 50Hz ~0.50, 70Hz ~0.55-0.62; anchor 0.555.
 # ---------------------------------------------------------------------
 python - <<'PY'
@@ -101,16 +100,16 @@ for s in ["U01_UDEL_0001_01","U01_UDEL_0002_01","U01_UDEL_0003_01"]:
 PY
 
 # ---------------------------------------------------------------------
-# Figures. The --sweep above already wrote, for ALL 27 cases (3 subjects
-# x 3 freqs x 3 components), both figure types in PNG + SVG + PDF:
+# Figures. The Table 1 loop above already wrote, for all 27 cases (3 subjects
+# x 3 freqs x 3 components), both figure types without an on-figure title
+# (--no-suptitle):
 #   helmholtz_brain_<subj>_<f>Hz_comp<c>_curl_main.{png,svg,pdf}      (3x3 grid)
 #   helmholtz_brain_<subj>_<f>Hz_comp<c>_curl_mismatch.png            (diagnostic)
-# To paper-style ALL of them (no on-figure title), append --no-suptitle to
-# the sweep command. To recompute only the figures, just rerun the sweep
-# (there is no figure-only mode; figures come from the same solve).
+# To recompute only the figures, rerun the loop (there is no figure-only mode;
+# figures come from the same solve).
 #
-# Headline figure base (Fig. brain_recon, subject 0003) at EXACT posterior std
-# (drop --sparse-figures, ~70 s) and paper-styled (--no-suptitle):
+# Base of the paper's brain figure (Fig. brain_recon, subject 0003), with the
+# exact posterior std (no --sparse-figures, ~70 s) and no on-figure title:
 python "$DRIVER" \
   --subject U01_UDEL_0003_01 --freq 70 --component 0 \
   --observable curl --prior lmc --lmc-lengthscales 4,16 \
@@ -132,7 +131,4 @@ echo "Paper brain figure: $OUT/fig_with_fdm_0003_70Hz_compx.{pdf,png}"
 #   3D complex: inHomo_complexHelmholtz_dirichlet_3d_{729,1000,1331}pts.ipynb
 #   baselines:  fdm_*.ipynb, pinn_*.ipynb
 # Run them with:  ./docker-run.sh jupyter
-# NOTE: the archived SNR scatter used HARD-CODED SNR values; there is no
-# upstream SNR generator, which is why SNR was dropped from the IV.E text.
-# Do not treat that figure as reproduced.
 # ---------------------------------------------------------------------

@@ -88,13 +88,13 @@ pts = np.stack([gx.ravel() / s, gy.ravel() / s, np.full(gx.size, Z / s)], axis=1
 qfdm = (fri(pts) + 1j * fii(pts)).reshape(nx, ny)
 
 # Display region = the figure's interior_diag (1-voxel-eroded interior from
-# empirical_residual): mask AND all six face-neighbours in mask.
+# empirical_residual): mask and all six face-neighbours in mask.
 interior_diag = mask.copy()
 for ax in (0, 1, 2):
     interior_diag &= np.roll(mask, 1, ax) & np.roll(mask, -1, ax)
 disp_sl = interior_diag[:, :, Z]
 # Fill every display voxel (interior_diag) left NaN by the linear interpolation
-# with the nearest VALID coarse value via a KD-tree, so the FDM panel covers the
+# with the nearest valid coarse value via a KD-tree, so the FDM panel covers the
 # full interior_diag extent (no holes / no severed thin structures) and matches
 # the Measured/Predicted brain outline. RegularGridInterpolator-nearest fails
 # here because the nearest grid CELL can itself be outside the decimated mask.
@@ -110,7 +110,7 @@ if fillm.any():
 meas_sl = q[:, :, Z]
 CNAN = complex(
     np.nan, np.nan
-)  # complex NaN: masks BOTH Re and Im (nan+0j would leave Im=0)
+)  # complex NaN: masks both Re and Im (nan+0j would leave Im=0)
 take = lambda f: np.rot90(np.where(disp_sl, f, CNAN))
 # The original figure's panels are tight-cropped to the brain bounding box (so
 # the brain fills the panel). Match that: crop to the mask bbox (+ small margin)
@@ -125,7 +125,7 @@ crop = lambda a: a[r0 : r1 + 1, c0 : c1 + 1]
 meas_d, fdm_d = crop(take(meas_sl)), crop(take(qfdm))
 
 
-# per-row colour scale from the MEASURED field (99th pct), shared across columns
+# per-row colour scale from the measured field (99th pct), shared across columns
 def vlim(part):
     if part == "abs":
         return 0.0, np.nanpercentile(np.abs(meas_d), 99)

@@ -5,7 +5,7 @@
 
 set -e
 
-echo "🐳 LinPDE-GP Docker Runner"
+echo "LinPDE-GP Docker Runner"
 echo "=========================="
 
 # Function to show usage
@@ -27,47 +27,47 @@ show_usage() {
 
 # Function to build the Docker image
 build_image() {
-    echo "🔨 Building Docker image..."
+    echo "Building Docker image..."
     docker-compose build
-    echo "✅ Build complete!"
+    echo "Build complete!"
 }
 
 # Function to run the container
 run_container() {
-    echo "🚀 Starting LinPDE-GP container..."
+    echo "Starting LinPDE-GP container..."
     docker-compose up -d
-    echo "✅ Container started!"
-    echo "💡 Use './docker-run.sh shell' to access the container"
+    echo "Container started!"
+    echo "Use './docker-run.sh shell' to access the container"
 }
 
 # Function to run tests
 run_tests() {
-    echo "🧪 Running tests..."
+    echo "Running tests..."
     docker-compose exec linpde-gp pytest
 }
 
 # Function to start Jupyter
 start_jupyter() {
-    echo "📓 Starting Jupyter notebook..."
+    echo "Starting Jupyter notebook..."
     docker-compose exec -d linpde-gp jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root
-    echo "✅ Jupyter started!"
-    echo "⏳ Waiting for server to initialize..."
+    echo "Jupyter started!"
+    echo "Waiting for server to initialize..."
     sleep 3
-    echo "🔑 Jupyter Token:"
+    echo "Jupyter Token:"
     docker-compose exec linpde-gp jupyter notebook list
-    echo "🌐 Access at: http://localhost:8888"
+    echo "Access at: http://localhost:8888"
 }
 
 # Function to headlessly execute a notebook
 run_nbconvert() {
     local notebook="$1"
     if [ -z "$notebook" ]; then
-        echo "❌ No notebook specified!"
+        echo "No notebook specified!"
         echo "   Usage: $0 nbconvert experiments/your_notebook.ipynb"
         exit 1
     fi
     local output="${notebook%.ipynb}.executed.ipynb"
-    echo "📓 Executing $notebook headlessly (no kernel timeout)..."
+    echo "Executing $notebook headlessly (no kernel timeout)..."
     echo "   Output -> $output"
     # --rm: discard the throwaway container; the repo is bind-mounted, so the
     #       executed notebook is written straight back to the host.
@@ -76,38 +76,38 @@ run_nbconvert() {
         python -m jupyter nbconvert --to notebook --execute \
         --ExecutePreprocessor.timeout=-1 \
         "$notebook" --output "$(basename "$output")"
-    echo "✅ Done. Executed notebook: $output"
+    echo "Done. Executed notebook: $output"
 }
 
 # Function to run the instrumented 3D Helmholtz metrics script
 run_metrics() {
     local n_pde="${1:-10}"
-    echo "📐 Running 3D Helmholtz metrics (N_pde=${n_pde})..."
+    echo "Running 3D Helmholtz metrics (N_pde=${n_pde})..."
     echo "   Watch the last [RSS ...] line: if it gets killed, that line is where memory spiked."
     # -u: unbuffered, so progress/RSS lines flush before any OOM kill.
     docker-compose run --rm linpde-gp \
         python -u experiments/compute_metrics_helmholtz3d.py --n-pde "${n_pde}"
-    echo "✅ Done. Metrics JSON: experiments/helmholtz3d_complex_metrics.json"
+    echo "Done. Metrics JSON: experiments/helmholtz3d_complex_metrics.json"
 }
 
 # Function to open shell
 open_shell() {
-    echo "🐚 Opening shell in container..."
+    echo "Opening shell in container..."
     docker-compose exec linpde-gp /bin/bash
 }
 
 # Function to stop container
 stop_container() {
-    echo "🛑 Stopping container..."
+    echo "Stopping container..."
     docker-compose down
-    echo "✅ Container stopped!"
+    echo "Container stopped!"
 }
 
 # Function to clean up
 cleanup() {
-    echo "🧹 Cleaning up..."
+    echo "Cleaning up..."
     docker-compose down --rmi all --volumes
-    echo "✅ Cleanup complete!"
+    echo "Cleanup complete!"
 }
 
 # Main script logic
@@ -144,13 +144,13 @@ case "${1:-}" in
         show_usage
         ;;
     "")
-        echo "❌ No command specified!"
+        echo "No command specified!"
         echo ""
         show_usage
         exit 1
         ;;
     *)
-        echo "❌ Unknown command: $1"
+        echo "Unknown command: $1"
         echo ""
         show_usage
         exit 1

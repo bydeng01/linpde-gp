@@ -42,10 +42,10 @@ def test_helmholtz_real2_covariance_matrix_shape():
 
     # ``L(gp)`` is a ``pn.randvars.Normal``. Its ``.cov`` is the linear
     # operator directly (a ``BlockMatrix`` here from the vector-output
-    # operator). The earlier version of this test asked for ``.linop`` —
-    # that attribute lives on the linpde_gp ``Covariance`` wrapper, which
-    # the prior-GP path unwraps before storing on ``pn.randvars.Normal``
-    # (see linpde_gp/randprocs/_gaussian_process/_lintransforms.py:15).
+    # operator). ``.linop`` exists only on the linpde_gp ``Covariance``
+    # wrapper, which the prior-GP path unwraps before storing on
+    # ``pn.randvars.Normal`` (see
+    # linpde_gp/randprocs/_gaussian_process/_lintransforms.py:15).
     cov_linop = L(gp).cov
     dense = cov_linop.todense()
 

@@ -144,7 +144,7 @@ class CoefficientFieldOperator(LinearDifferentialOperator):
     @functools.singledispatchmethod
     def __call__(self, f, /, **kwargs):  # type: ignore[override]
         # Function inputs always use the variable-coefficient product
-        # semantic; we must NOT fall through to the LinearDifferentialOperator
+        # semantic; we must not fall through to the LinearDifferentialOperator
         # base class because the placeholder unit-coefficient table there
         # would silently produce the wrong result (an identity map).
         if isinstance(f, pn.functions.Function):

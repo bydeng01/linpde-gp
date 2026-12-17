@@ -33,7 +33,7 @@ By linearity of L_ineq, the event {a ≤ L_ineq u ≤ b} is the same as
 {a' ≤ L_ineq (u - m_E) ≤ b'}. After gp_constr returns a sample of the
 centered process, we add m_E(X) back at output time.
 
-Equality noise is NOT re-applied. The kernel adapter exposes k_E directly,
+Equality noise is not re-applied. The kernel adapter exposes k_E directly,
 which has already absorbed the equality observation noise (sigma_E^2) inside
 the gram matrix. We therefore pass ``likelihood = 0`` to gp_constr.
 
@@ -233,7 +233,7 @@ def _make_positive_definite(A: np.ndarray, base_jitter: float) -> np.ndarray:
 
     The inequality-side gram ``B1 = Cov(L_ineq u(X_v)) + eps_v I`` becomes
     severely ill-conditioned when several derivative functionals are evaluated
-    at the same (or nearby) virtual points — e.g. enforcing BOTH ``d/dx`` and
+    at the same (or nearby) virtual points — e.g. enforcing both ``d/dx`` and
     ``d/dy`` monotonicity on one virtual grid stacks two strongly correlated
     derivative blocks. The truncated-MVN routines in gp_constr (R's mtmvnorm /
     rtmvnorm / pmvnorm) require a strictly positive-definite ``sigma`` and
@@ -330,7 +330,7 @@ def _empty_safe_gpmodel(adapter: LinPDEKernelAdapter, constr_likelihood: float):
             self.v1 = np.matrix(np.zeros((0, m)))
             self.A1 = np.matrix(np.zeros((m, 0)))
             # B1 = Cov(L_ineq u(X_v)) + eps_v I. Stacking multiple correlated
-            # derivative blocks (e.g. d/dx AND d/dy on one virtual grid) makes
+            # derivative blocks (e.g. d/dx and d/dy on one virtual grid) makes
             # this severely ill-conditioned; the R truncated-MVN routines need a
             # strictly PD sigma, so we adaptively raise eps_v to the smallest
             # value that Cholesky-factorises.

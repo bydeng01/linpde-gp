@@ -116,9 +116,7 @@ anchor case), the loss-tangent calculation, the GP reconstructions, and the fina
 figure. Rows are read from `experiments/helmholtz_brain_outputs/sweep_log.txt` and
 `ablation_*.log`. The auxiliary FD resolution analyses are not invoked.
 
-> **Note.** The archived SNR scatter is not reproduced because no upstream SNR generator exists.
-> The brain scripts use tissue density ρ = 1040 kg/m³; regenerate any older cached metrics
-> before quoting them (the loss tangent is density-independent).
+> **Note.** The brain scripts use tissue density ρ = 1040 kg/m³.
 
 ## Citation
 

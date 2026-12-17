@@ -2,8 +2,8 @@
 
 To align the FDM column with the GP panels, this:
   * detects the Measured/Predicted brain rectangles from the raster,
-  * renders each FDM panel cropped to the SAME interior_diag brain bbox and
-    masked to the SAME silhouette the GP figure uses (``save_main_figure`` in
+  * renders each FDM panel cropped to the same interior_diag brain bbox and
+    masked to the same silhouette the GP figure uses (``save_main_figure`` in
     helmholtz_brain_forward_bvp.py), so the FDM brain is pixel-aligned in
     size, aspect and outline with Measured/Predicted.
 Self-contained: re-solves the 3 mm FDM, reproducing fd_panels_3mm.py.
@@ -199,12 +199,12 @@ def bb(x0, x1, y0, y1):
     return x0 + xs.min(), y0 + ys.min(), x0 + xs.max(), y0 + ys.max()
 
 
-# RASTER_W fixes the WIDTH (zoom = 1703/page_width), so the column x-positions are
-# stable across re-renders; only the figure HEIGHT/aspect drifts (bbox_inches=
+# RASTER_W fixes the width (zoom = 1703/page_width), so the column x-positions are
+# stable across re-renders; only the figure height/aspect drifts (bbox_inches=
 # "tight" depends on tick labels / value ranges). So keep fixed x-windows for the
-# columns but AUTO-detect the 3 brain rows by y-projection -- hardcoded y-windows
+# columns but auto-detect the 3 brain rows by y-projection -- hardcoded y-windows
 # silently mis-fire whenever the base figure is re-rendered (e.g. at a new rho).
-# Coarse column windows are used ONLY to locate the three brain rows. A full-
+# Coarse column windows are used only to locate the three brain rows. A full-
 # height bb() over the Measured window also catches the "20 mm" scale-bar
 # annotation in the left margin (its label reaches x~150, in the Re/Im row gap);
 # that dragged mx0 left and inflated brain_w, stretching the FDM panel ~9% wider
@@ -229,7 +229,7 @@ bands = sorted(sorted(bands, key=lambda b: b[1] - b[0], reverse=True)[:3])
 if len(bands) == 3:
     row_tops = [int(b[0]) for b in bands]
     brain_h = int(min(b[1] - b[0] + 1 for b in bands))  # common height, no overhang
-    # exact brain x-extent measured ONLY inside the brain rows, so the scale bar
+    # exact brain x-extent measured only inside the brain rows, so the scale bar
     # in the top margin can't inflate brain_w (which would stretch FDM wider).
     row_mask = np.zeros(H, bool)
     for _b in bands:

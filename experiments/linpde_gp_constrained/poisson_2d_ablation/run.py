@@ -20,7 +20,7 @@ precisely so that *neither* information source suffices on its own:
   the free boundary.
 
 * **Inequality only** ``u | C`` (monotonicity ``∂_x u ≥ 0`` and ``∂_y u ≥ 0``
-  at interior virtual points, applied to the bare zero-mean prior — NO PDE, NO
+  at interior virtual points, applied to the bare zero-mean prior — no PDE, no
   BC). Monotonicity is *scale-free*: it constrains the *shape* (sign of the
   slope) but carries no information about the *magnitude*. With a zero-mean
   prior and no data, the truncated-Gaussian mean stays near the prior scale and

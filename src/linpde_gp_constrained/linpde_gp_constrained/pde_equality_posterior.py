@@ -377,7 +377,7 @@ def make_pde_equality_posterior(
 # basis + a new 2D cross-cov handler (which would need a 4-D quadrature for the
 # PDE-PDE gram block), we enforce the PDE residual *pointwise* at collocation
 # points. Every kernel-side quantity then reduces to point evaluations of the
-# SAME closed-form bivariate operators used in 1D (Δ_sΔ_t k, Δ_s k, k) —
+# same closed-form bivariate operators used in 1D (Δ_sΔ_t k, Δ_s k, k) —
 # verified dimension-generic for ExpQuad — so no new handler and no
 # multidimensional quadrature are required, and the construction works for any
 # input dimension.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# Reproduce ALL experiments / tables / figures in the paper.
+# Reproduce all experiments / tables / figures in the paper.
 #
 # Run inside the project's Docker container (the environment the results
 # were generated in):
@@ -19,7 +19,7 @@ set -euo pipefail
 
 # Run from the repo root regardless of where this script lives or is invoked
 # from (every path below is repo-root-relative). Works whether the script sits
-# at the repo root OR in experiments/.
+# at the repo root or in experiments/.
 _self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -d "$_self/experiments" ]; then cd "$_self"; else cd "$_self/.."; fi
 
@@ -71,7 +71,7 @@ $NB $BASE/pinn_inHomo_complexHelmholtz_dirichlet_3d.ipynb
 # Sec. IV.E -- brain MRE (Table tab:brain_generalization,
 # tab:brain_prior_ablation + all reconstruction/mismatch figures).
 # Delegated to reproduce_brain.sh: one process per case (robust to OOM),
-# plus the Table 2 ablation, the loss-tangent number, and the headline
+# plus the Table 2 ablation, the loss-tangent number, and the final brain
 # figure. Requires the external MRE data (see docs/HELMHOLTZ.md).
 # ---------------------------------------------------------------------
 bash $EXP/reproduce_brain.sh

@@ -4,7 +4,7 @@ Helmholtz BVP on brain MRE data, for one config (subject 0003, 70 Hz, comp x).
 Solves   (Delta + k^2(x)) q = 0   on interior D = erosion(mask, 2)
 with      q = q_meas             on the shell band S = mask \\ D  (Dirichlet),
 
-using the SAME k^2 = rho*omega^2/G and the SAME 7-point Laplacian (in metres)
+using the same k^2 = rho*omega^2/G and the same 7-point Laplacian (in metres)
 as experiments/helmholtz_brain_forward_bvp.py. This is the deterministic
 counterpart to the GP forward solve: identical inputs (NLI moduli + measured
 boundary trace), interior held out. Correlations are reported on the GP eval
@@ -66,7 +66,7 @@ def main():
     dx, dy, dz = zooms * 1e-3
     print(f"grid {mask.shape} spacing(mm) {zooms} mask {int(mask.sum())}")
 
-    # --- sanity: empirical residual of MEASURED field on eval region (paper ~3.11)
+    # --- sanity: empirical residual of measured field on eval region (paper ~3.11)
     E = binary_erosion(mask, iterations=3)
     lap_meas = laplacian_3d(q, dx, dy, dz)
     r_meas = lap_meas + k2 * q

@@ -48,7 +48,7 @@ approximation is used.
 
 Argument-number convention reconciliation
 -----------------------------------------
-gp_constr's Ki0 differentiates the FIRST kernel argument (checked in
+gp_constr's Ki0 differentiates the first kernel argument (checked in
 tests/test_kernel_adapter_integration.py; for an RBF
 k(x, x') = sigma^2 exp(-0.5 ||x - x'||^2/ell^2), gp_constr.kernel_RBF.Ki0
 returns -k * (x_i - x'_i) / ell_i^2, which matches d/d x_i analytically.).
