@@ -2,19 +2,18 @@
 Tests for the noisy/sparse data-assimilation experiment
 (experiments/linpde_gp_constrained/poisson_2d_data_assimilation).
 
-The experiment replaces the exact partial Dirichlet data of the 2D showcase
-with NOISY scattered observations of u (sigma_obs > 0). The point of these
-tests is to lock the two claims that make the experiment meaningful:
+The experiment replaces the exact partial Dirichlet data of the 2D
+partial-BC problem (poisson_2d_weak_form) with noisy scattered observations of
+u (sigma_obs > 0). These tests check that:
 
-  * (R-free) A noisy point observation of u needs NO wrapper change — it
+  * (R-free) A noisy point observation of u needs no wrapper change — it
     is the same _EvaluationFunctional + observation-noise object the collocation
     posterior already accepts, and conditioning on it degrades the equality
     posterior gracefully (RMSE rises with sigma_obs, falls with n_obs).
   * (R-free) The monotonicity inequality stays informative (MC P(C|E)
     bounded away from 0 and 1) in the information-poor regime.
   * (needs R) The inequality reduces the posterior-mean RMSE, and the
-    gain is LARGER for noisier/sparser data than for cleaner/denser data —
-    the experiment's headline.
+    gain is larger for noisier/sparser data than for cleaner/denser data.
 
 The R-gated test skips cleanly where rpy2 / R is unavailable; the rest need
 only linpde-gp + probnum + jax + scipy.
@@ -205,8 +204,9 @@ def test_equality_rmse_grows_with_noise_and_shrinks_with_count():
 
 
 def test_inequality_is_informative_in_poor_regime_R_free():
-    """In an information-poor regime the joint MC P(C|E) over both axes bites —
-    neither decorative (~1) nor almost-surely violated (~0). R-free."""
+    """In an information-poor regime the joint MC estimate of P(C|E) over both
+    axes is neither close to 1 (already satisfied) nor close to 0 (almost
+    surely violated). R-free."""
     posterior, _, Xv = _build(n_obs=8, sigma_obs=0.15, obs_seed=0)
     p = _mc_p_ce(posterior, Xv, np.random.default_rng(0))
     assert 0.02 < p < 0.98, p
@@ -227,15 +227,15 @@ def _gain(n_obs, sigma_obs, obs_seed, obs_hi=1.0 - 1e-3):
 
 
 def test_inequality_gain_grows_as_data_degrade():
-    """Headline (needs R): the relative RMSE gain from the monotonicity
-    inequality is larger when the data are noisier/sparser than when they are
-    clean/dense.
+    """Needs R: the relative RMSE gain from the monotonicity inequality is
+    larger when the data are noisier/sparser than when they are clean/dense.
 
-    We use the data-STARVED corner regime (obs_hi < 1, the partial-BC showcase
-    under noise), because the gain on the MEAN appears only where the data leave
-    a non-monotone, under-determined region — with full-domain uniform data the
-    smooth PDE + data already determine u and the scale-free inequality only
-    trims the band. Averaged over a couple of seeds to damp realisation noise.
+    The poor regime leaves the (1,1) corner without data (obs_hi < 1, the
+    partial-BC setup under noise), because the gain in the mean appears only
+    where the data leave a non-monotone, under-determined region — with
+    full-domain uniform data the smooth PDE + data already determine u and the
+    scale-free inequality only trims the band. Averaged over a couple of seeds
+    to damp realisation noise.
     """
     try:
         # Information-poor: few, noisy observations + a data-free corner.

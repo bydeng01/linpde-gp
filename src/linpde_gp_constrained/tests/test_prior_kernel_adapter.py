@@ -47,7 +47,7 @@ def _prior(lengthscale=0.5, scale=1.0, dim=2):
 
 
 def _scalar_prior(lengthscale=0.5, scale=1.0):
-    """A genuinely scalar-input prior (input_shape == ()) to exercise the
+    """A scalar-input prior (input_shape == ()) to exercise the
     scalar branch of ``_partial_along`` (PartialDerivative(MultiIndex(1)))."""
     return pn.randprocs.GaussianProcess(
         mean=pn.functions.Zero(input_shape=(), output_shape=()),

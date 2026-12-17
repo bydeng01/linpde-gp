@@ -1,7 +1,7 @@
 """
 2D Poisson collocation posterior + kernel-adapter vector-input tests.
 
-Covers the mathematical-soundness checks of the 2D extension
+Covers the 2D extension
 (experiments/linpde_gp_constrained/poisson_2d_weak_form):
 
   * Kernel adapter — the per-L block derivative path on VECTOR input:
@@ -11,8 +11,8 @@ Covers the mathematical-soundness checks of the 2D extension
   * Equality posterior — the unconstrained collocation posterior recovers the
       manufactured solution u_true within max-abs 0.1 on a 30×30 grid.
   * Combination — adding the monotonicity inequality (a) keeps the corner BCs tight,
-      (b) makes the constrained mean x-monotone within 1e-3, and
-      (c) yields P(C | E) in (0.05, 0.95). This needs gp_constr's R backend;
+      (b) makes the constrained mean monotone in x and y within 1e-3, and
+      (c) yields P(C | E) in (0.02, 0.95). This needs gp_constr's R backend;
       it is skipped only where rpy2 / R is unavailable (it runs in the
       project's docker container).
 
@@ -177,10 +177,9 @@ def test_Kij_matches_mixed_FD_of_K_vector_input(i, j):
 # -----------------------------------------------------------------------------
 # Unconstrained collocation posterior recovers u_true within 0.1.
 # -----------------------------------------------------------------------------
-# Tuned configuration (chosen via the R-free sweep so that the equality-posterior
-# accuracy check and the P(C|E) check both hold). Equality side is deliberately
-# coarse so u|E carries genuine posterior uncertainty; virtual points sit on the
-# interior [0.1, 0.9]² off the y=0 edge where the true x-slope is exactly 0.
+# The equality side is coarse so that u|E keeps posterior uncertainty; virtual
+# points sit on the interior [0.1, 0.9]² off the y=0 edge where the true x-slope
+# is exactly 0.
 _LS = 0.5
 _N_COLLOC_AXIS = 5  # 3×3 = 9 interior collocation points
 _N_BC_AXIS = 5  # 16 perimeter BC points
@@ -226,17 +225,14 @@ def test_equality_posterior_bc_corners_tight():
 
 
 # -----------------------------------------------------------------------------
-# COMBINATION SHOWCASE (partial boundary data).
+# Equality + inequality with partial boundary data.
 #
-# Dirichlet data ONLY on the homogeneous edges x=0, y=0; the far edges x=1, y=1
+# Dirichlet data only on the homogeneous edges x=0, y=0; the far edges x=1, y=1
 # are free, so the equality posterior is under-determined toward the (1,1)
-# corner and NON-monotone (GP reversion to the prior mean). Adding both
-# ∂_x u >= 0 and ∂_y u >= 0 supplies the missing structure and measurably
-# improves the MEAN (RMSE), not just the band — this is what demonstrates the
-# advantage of combining equality (LinPDE-GP) with inequality (Agrell)
-# information. The constrained tests need gp_constr's R backend; the MC bite
-# test is R-free. Measured with the R backend: RMSE 0.328 -> 0.172 (-48%), band
-# 0.930 -> 0.456, free-corner err 1.07 -> 0.20, P(C|E) ~ 0.05.
+# corner and non-monotone (GP reversion to the prior mean). Adding both
+# ∂_x u >= 0 and ∂_y u >= 0 reduces the error of the mean (RMSE), not just the
+# band width. The constrained tests need gp_constr's R backend; the MC P(C|E)
+# test is R-free.
 # -----------------------------------------------------------------------------
 _SHOW_LS = 0.5
 _SHOW_NC = 5  # 3×3 = 9 interior collocation points
@@ -348,38 +344,37 @@ def _min_d_region(mean_flat, n, axis, lo=_SHOW_LO, hi=_SHOW_HI):
 
 
 def test_equality_only_is_underdetermined_and_nonmonotone():
-    """Precondition for the showcase (R-free): with partial BCs the equality
-    posterior is both inaccurate and non-monotone, so the inequality has real
-    mean error to correct."""
+    """Precondition (R-free): with partial BCs the equality posterior is both
+    inaccurate and non-monotone, so the inequality has mean error to correct."""
     posterior, _, _ = _build_showcase()
     X_eval, n = _eval_grid(30)
     mean = np.asarray(posterior.mean(X_eval)).reshape(-1)
     truth = _u_true(X_eval)
-    assert float(np.sqrt(np.mean((mean - truth) ** 2))) > 0.1  # genuinely off
+    assert float(np.sqrt(np.mean((mean - truth) ** 2))) > 0.1  # inaccurate
     assert _min_d_region(mean, n, 0, lo=0.0, hi=1.0) < -1e-2  # non-monotone
 
 
 def test_inequality_bites_monte_carlo_R_free():
-    """P(C|E) check without R: the joint MC P(C|E) over both axes bites — neither
-    decorative (~1) nor almost-surely violated (~0). Runs everywhere."""
+    """P(C|E) check without R: the joint MC estimate of P(C|E) over both axes is
+    neither close to 1 (already satisfied) nor close to 0 (almost surely
+    violated)."""
     posterior, _, Xv = _build_showcase()
     rng = np.random.default_rng(0)
     p = _mc_p_ce(posterior, Xv, rng)
     assert 0.02 < p < 0.95, (
-        f"MC P(C|E) = {p:.4f} not in (0.02, 0.95); ~1 => decorative, ~0 => "
-        "almost-surely violated. Re-tune via sweep.py."
+        f"MC P(C|E) = {p:.4f} not in (0.02, 0.95); ~1 => already satisfied, "
+        "~0 => almost surely violated."
     )
 
 
 def test_combination_advantage():
-    """Headline: equality + inequality beats equality alone on the MEAN.
+    """Equality + inequality vs equality alone with partial BCs.
 
     With the under-determined partial-BC equality posterior, adding ∂_x u >= 0
-    and ∂_y u >= 0 reduces the mean RMSE (>=15%) AND the credible-band width AND
-    the worst-case error, and the constrained mean is monotone on the
-    constrained interior in both axes. (Note: we do NOT require full recovery —
-    monotonicity is scale-free and cannot pin the magnitude at the free corner
-    (1,1); it corrects the shape and substantially reduces the error.)
+    and ∂_y u >= 0 reduces the mean RMSE (by at least 15%), the credible-band
+    width and the worst-case error, and the constrained mean is monotone on the
+    constrained interior in both axes. Monotonicity does not fix the magnitude
+    at the free corner (1,1), so the test does not check full recovery there.
     """
     try:
         posterior, cwrap, Xv = _build_showcase()
@@ -400,7 +395,7 @@ def test_combination_advantage():
     band_unc = float(np.mean(2 * 1.96 * unc_std))
     band_con = float(np.mean(2 * 1.96 * con_std))
 
-    # Combination advantage: mean RMSE and band both drop materially.
+    # Mean RMSE and band width both drop.
     assert l2_con < 0.85 * l2_unc, (l2_unc, l2_con)
     assert band_con < band_unc, (band_unc, band_con)
     # Worst-case error reduced.
@@ -416,5 +411,5 @@ def test_combination_advantage():
     anchor_idx = [0, (n - 1) * n, (n - 1)]
     anchor_pts = X_eval[anchor_idx]
     assert float(np.max(np.abs(con_mean[anchor_idx] - _u_true(anchor_pts)))) < 1e-2
-    # Inequality bites.
+    # P(C|E) away from 0 and 1.
     assert 0.02 < p_ce < 0.95, p_ce
