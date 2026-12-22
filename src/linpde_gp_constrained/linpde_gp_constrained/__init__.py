@@ -18,30 +18,24 @@ InequalityConstraint
 
 LinPDEKernelAdapter
     Wraps a linpde-gp ConditionalGaussianProcess so it can be passed to
-    gp_constr's GPmodel. Translates between the two libraries' kernel APIs
-    without modifying upstream code.
+    gp_constr's GPmodel. Translates between the two libraries' kernel APIs.
 
 PriorKernelAdapter
     A subclass of LinPDEKernelAdapter that exposes a *prior* GP (no equality
     conditioning) under the same kernel API. Used for the inequality-only arm
-    of the 3-way ablation (equality-only vs inequality-only vs both): the prior
-    is truncated by the shape constraints directly, with no PDE/BC information,
-    so the conditional kernel collapses to the prior kernel.
+    of the 3-way ablation (equality-only vs inequality-only vs both).
 
 transform_bounds_for_zero_mean
-    Helper for the mean-subtraction trick: passes mean=0 to gp_constr while
-    folding the LinPDE-GP posterior mean m_E into spatially-varying inequality
-    bounds. Mathematically equivalent to the original constraint.
+    Shifts the inequality bounds by L_ineq m_E, so that gp_constr can work with
+    a zero-mean GP.
 
 Design notes
 ------------
-The integration is a thin wrapper. By design we never modify
-linpde-gp/src/linpde_gp/ or gp_constr/GPConstr/.
+The integration is a thin wrapper and does not modify linpde-gp or gp_constr.
 
-Two-stage conditional inference is enforced: equality-side hyperparameters are
-fit and frozen before this adapter is built. The adapter raises if any caller
-attempts to invoke gp_constr's optimize() path through set_params /
-get_params / K_gradients. Calling GPmodel.optimize() on this adapter is a bug.
+Equality-side hyperparameters must be fitted and frozen before the adapter is
+built. The adapter raises NoHyperparamOptimization if gp_constr's optimize()
+reaches set_params / get_params / K_gradients.
 """
 
 from .constrained_posterior import ConstrainedLinPDEPosterior, InequalityConstraint

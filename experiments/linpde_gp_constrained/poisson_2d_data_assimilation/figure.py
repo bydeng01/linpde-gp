@@ -1,10 +1,9 @@
 """
-Publication figure for the noisy/sparse data-assimilation experiment.
+Figure for the noisy/sparse data-assimilation experiment.
 
 Conditioning the PDE + noisy-scattered-data posterior on monotonicity lowers
-the reconstruction RMSE, and the improvement grows as the data degrade ---
-more observation noise or fewer observations --- so the shape constraint is
-most valuable exactly where the data are least informative.
+the reconstruction RMSE, and the improvement grows with more observation noise
+or fewer observations.
 
 Layout: two coupled trend panels.
 
@@ -50,7 +49,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
-# --- Publication rcParams (editable text, journal sizing). ------------------
+# --- rcParams. ---------------------------------------------------------------
 mpl.rcParams.update(
     {
         "font.family": "sans-serif",
@@ -75,11 +74,10 @@ mpl.rcParams.update(
     }
 )
 
-# Palette: neutral baseline, blue signal, green = gain.
-C_UNC = "#4D4D4D"  # neutral_dark   — PDE + noisy data (baseline)
-C_CON = "#0F4D92"  # blue_main      — + monotonicity (ours)
-C_GAIN = "#8BCF8B"  # green_3        — RMSE reduction (directional gain cue)
-C_GAIN_L = "#2E6B2E"  # green_6        — same quantity as a relative curve
+C_UNC = "#4D4D4D"  # PDE + noisy data (baseline)
+C_CON = "#0F4D92"  # + monotonicity
+C_GAIN = "#8BCF8B"  # RMSE reduction
+C_GAIN_L = "#2E6B2E"  # same quantity as a relative curve
 
 # Right-hand axis: the shaded gap read as a fraction of the baseline RMSE.
 # Shared across panels so the two sweeps stay directly comparable, exactly as

@@ -3,8 +3,8 @@
 # reproduce_spx.sh — real-data driver.
 #
 # The dense SPX chain is the negative control (data pin the surface, the
-# inequalities are inert); the thinned chain is the main experiment (model-free
-# no-arbitrage information recovers its value as the market goes illiquid).
+# inequalities have no effect); the thinned chain is the main experiment and
+# represents an illiquid market.
 #
 # Prerequisite (run outside the container, needs internet + yfinance):
 #     pip install yfinance

@@ -65,7 +65,7 @@ python "$EXP/sweep.py"
 
 echo
 echo "============================================================"
-echo "[6/6] Publication figure — figure.py (wide + column)"
+echo "[6/6] Figure — figure.py (wide + column)"
 echo "============================================================"
 python "$EXP/figure.py"
 

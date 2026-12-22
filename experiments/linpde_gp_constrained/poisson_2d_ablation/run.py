@@ -11,7 +11,7 @@ Why this ablation
 -----------------
 The partial-BC regime (partial Dirichlet data: only the homogeneous
 edges ``x=0`` and ``y=0``; the far edges ``x=1``, ``y=1`` are free) is chosen
-precisely so that *neither* information source suffices on its own:
+so that *neither* information source suffices on its own:
 
 * **Equality only** ``u | E`` (PDE collocation + the two homogeneous edges).
   Away from data a GP reverts to its prior mean (0), so the equality-only mean
@@ -32,9 +32,8 @@ precisely so that *neither* information source suffices on its own:
   structure the missing boundaries would have provided. Their *combination*
   yields an accurate, shape-correct reconstruction.
 
-So this experiment tests the main claim: the combination
-beats each component alone, because the two components carry *complementary*
-information (magnitude vs shape).
+The experiment compares the combination with each component alone; the two
+components carry complementary information (magnitude vs shape).
 
 Implementation
 --------------
@@ -51,8 +50,8 @@ Run from the repo root inside the container:
 
 The inequality-only and both arms need gp_constr's R backend (rpy2 + R
 packages mvtnorm / tmvtnorm / TruncatedNormal / truncnorm). Without R the
-script degrades gracefully: the equality-only arm and the R-free prior
-constraint probability are still reported.
+script still reports the equality-only arm and the R-free prior constraint
+probability.
 """
 
 from __future__ import annotations
@@ -84,9 +83,9 @@ if _WEAKFORM_DIR not in sys.path:
 import run as weakform  # noqa: E402  (sibling experiment driver)
 
 # -----------------------------------------------------------------------------
-# Single source of truth for the shared configuration. Passed to both the
-# parent solve() (equality-only + both) and the inequality-only builder, so all
-# three arms share lengthscale, virtual grid, and evaluation grid.
+# Shared configuration. Passed to both the parent solve() (equality-only + both)
+# and the inequality-only builder, so all three arms share lengthscale, virtual
+# grid, and evaluation grid.
 # -----------------------------------------------------------------------------
 CONFIG = dict(
     lengthscale=0.5,

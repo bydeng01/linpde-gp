@@ -2,9 +2,8 @@
 path that powers ``HelmholtzReal2Operator.to_linfunctl(X)(gp)``.
 
 Two tests:
-  1. Shape smoke test — the original 2026-04 test, with the API call
-     corrected (``cov`` is already a ``pn.linops.LinearOperator``, not a
-     ``Covariance`` wrapper, on a non-conditional ``GaussianProcess``).
+  1. Shape smoke test (``cov`` is already a ``pn.linops.LinearOperator``,
+     not a ``Covariance`` wrapper, on a non-conditional ``GaussianProcess``).
   2. Analytical block-structure test — verifies that the (8, 8) covariance
      equals what the math predicts for L K L^T with
      K = (1/2) k_scalar(x, x') · I_2 and

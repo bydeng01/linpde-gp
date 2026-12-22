@@ -45,7 +45,7 @@ def adv_diff_params() -> dict:
     Chosen so the cell Peclet number stays well below 1 on the fine truth grid
     (central advection positive) and the plume is clearly advected downwind:
     v points right-and-up, the source sits near the lower-left (upwind) so the
-    lower-left stays clean (the regime where positivity bites).
+    lower-left stays clean (where the positivity constraint is active).
     """
     return dict(D=0.05, v=(0.6, 0.2), k=0.30)
 

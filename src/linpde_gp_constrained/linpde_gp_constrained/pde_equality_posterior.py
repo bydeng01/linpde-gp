@@ -13,9 +13,8 @@ covariance — a dispatch that does not exist upstream. (The standard pointwise
 PDE conditioning ``L = bvp.pde.diffop`` followed by ``X=X_pde`` works because
 it composes Laplacian with a *point* evaluation, for which the
 ``LinearFunctionOperator.__call__.register(CovarianceFunction_Identity_Evaluation)``
-handler is provided.) Adding the missing handler upstream would be the
-"proper" fix; the wrapper instead assembles the equality posterior directly,
-using only dispatch paths that already exist:
+handler is provided.) The wrapper therefore assembles the equality posterior
+directly, using only dispatch paths that already exist:
 
   * ``Laplacian × Laplacian × ExpQuad`` is a registered handler chain that
     yields ``ExpQuad_WeightedLaplacian_WeightedLaplacian``.
@@ -26,8 +25,7 @@ using only dispatch paths that already exist:
 
 We then construct a ``ConditionalGaussianProcess`` directly via its
 ``__init__``, supplying the assembled gram, ``PriorPredictiveCrossCovariance``,
-and pre-computed representer weights. This bypasses the missing handler
-without modifying upstream linpde-gp.
+and pre-computed representer weights.
 
 Mathematical content
 --------------------
@@ -57,10 +55,9 @@ Conditional posterior identity
 ``u | (Y_pde, Y_bc) ~ GP(m_E, k_E)``, with the standard Pförtner-Theorem-1
 expression for ``m_E`` and ``k_E`` in terms of the assembled
 ``kLa(x) = (L_pde(k(x, ·)), L_bc(k(x, ·)))`` and the block gram. The
-:class:`ConditionalGaussianProcess` we construct has the same surface API as
-one returned by the standard ``condition_on_observations`` chain — the
-:class:`LinPDEKernelAdapter` and :class:`ConstrainedLinPDEPosterior`
-downstream consume it without code changes.
+:class:`ConditionalGaussianProcess` we construct has the same API as one returned
+by ``condition_on_observations``, so it can be passed to
+:class:`LinPDEKernelAdapter` and :class:`ConstrainedLinPDEPosterior`.
 """
 
 from __future__ import annotations
@@ -163,10 +160,8 @@ def make_pde_equality_posterior(
     Returns
     -------
     posterior
-        A ``linpde_gp.randprocs.ConditionalGaussianProcess`` whose ``cov``,
-        ``mean``, ``gram``, ``_kLas``, and ``_Ls`` are populated to be
-        consumed by :class:`LinPDEKernelAdapter` /
-        :class:`ConstrainedLinPDEPosterior` without modification.
+        A ``linpde_gp.randprocs.ConditionalGaussianProcess`` with ``cov``,
+        ``mean``, ``gram``, ``_kLas``, and ``_Ls`` populated.
 
     Notes
     -----
@@ -302,13 +297,10 @@ def make_pde_equality_posterior(
     # ``L(prior.mean)`` for each L. For a composite L containing a
     # WeightedLaplacian, this hits the JAX-tracing crash on
     # ``pn.functions.Zero`` documented in docs/upstream-issues.md. We
-    # therefore restrict to zero-mean priors for now and supply
-    # ``representer_weights`` directly.
+    # therefore restrict to zero-mean priors and supply ``representer_weights``
+    # directly.
     # ---------------------------------------------------------------------
     if not isinstance(prior.mean, pn.functions.Zero):
-        # We could compute L(prior.mean) numerically here for the BC slot
-        # (eval is cheap) but L(prior.mean) for the composite hits the JAX
-        # path. Until we add a numeric workaround, restrict to zero-mean.
         raise NotImplementedError(
             "make_pde_equality_posterior currently requires a zero-mean prior. "
             "Generalising to non-zero means requires a numeric L(prior.mean) "
@@ -460,11 +452,10 @@ def make_pde_collocation_posterior(
     -------
     posterior
         A ``ConditionalGaussianProcess`` with ``_Ls = (L_pde, L_bc)`` (or
-        ``(L_pde,)``), ``_kLas``, ``gram``, and ``representer_weights`` set, so
-        that :class:`LinPDEKernelAdapter` / :class:`ConstrainedLinPDEPosterior`
-        consume it without modification. ``L_pde`` is a (scaled)
-        ``CompositeLinearFunctional`` ``δ_{X_pde} ∘ pde_op``, classified as
-        non-evaluation by the adapter so the generic per-L block path is used.
+        ``(L_pde,)``), ``_kLas``, ``gram``, and ``representer_weights`` set.
+        ``L_pde`` is a (scaled) ``CompositeLinearFunctional``
+        ``δ_{X_pde} ∘ pde_op``, classified as non-evaluation by the adapter so
+        the generic per-L block path is used.
     """
     from linpde_gp.linfuncops.diffops import WeightedLaplacian
     from linpde_gp.linfunctls._evaluation import _EvaluationFunctional

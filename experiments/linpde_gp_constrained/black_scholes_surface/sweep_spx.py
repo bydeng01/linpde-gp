@@ -2,10 +2,9 @@
 Real-data (SPX) thinned-chain sweep.
 
 The dense SPX chain is a *negative control* --- thousands of tightly quoted
-strikes pin the surface so well that the no-arbitrage inequalities are inert
-(quotes+E+C == quotes+E; see run.py --dense). The claim tested here is that
-the model-free no-arbitrage information recovers its value as the market gets
-illiquid. We therefore thin the chain to ``n_obs`` training quotes (seeded
+strikes pin the surface so well that the no-arbitrage inequalities have no
+effect (quotes+E+C == quotes+E; see run.py --dense). To test whether they help
+in an illiquid market, we thin the chain to ``n_obs`` training quotes (seeded
 random subsets of the bulk, so each seed is a different sparse market) with a
 quote-noise floor, and trace the held-out RMSE of quotes+E vs quotes+E+C as a
 function of ``n_obs``. The held-out set is fixed (the full wing / long-T block)
@@ -13,8 +12,7 @@ so the score target does not move.
 
 This mirrors the synthetic ``sweep.py`` but on real market data and with the
 constant-sigma Dupire PDE demoted to a soft prior (``sigma_pde > 0``), because
-the model is misspecified: the equality side carries
-a model assumption, the inequalities carry model-free truth.
+the model is misspecified, whereas the no-arbitrage inequalities are model-free.
 
 Gain is reported as ratio-of-means, 1 - mean(rmse_con)/mean(rmse_unc), over
 SEEDS subsets (per-seed ratios divide by a noisy denominator; same estimator
@@ -49,7 +47,7 @@ NOBS_VALUES = [12, 20, 35, 60, 120, 300]
 # Number of thinned subsets (independent sparse markets) per n_obs. Each seed is
 # a fresh random subset (run.py thins via default_rng(2000 + obs_seed)), so more
 # seeds = more independent draws, not repeats. Override at launch with --seeds N
-# (15-25 recommended; the 5-seed default was too noisy to pin the trend). At
+# (15-25 recommended; with 5 seeds the trend is too noisy). At
 # ~535 s/constrained solve the wall-clock is ~len(NOBS_VALUES)*N*535 s, i.e.
 # ~13 h at N=15, ~18 h at N=20, ~22 h at N=25.
 SEEDS = list(range(20))

@@ -3,10 +3,8 @@ Sweep the inequality's RMSE gain against observation noise (sigma_obs) and
 observation count (n_obs) for the 2D Poisson data-assimilation experiment.
 
 This produces the numbers for ``figure.py`` and
-``assim_numbers.tex``. The central hypothesis is that the
-monotonicity inequality's *marginal value* --- the reduction in posterior-mean
-RMSE it buys on top of the PDE + noisy data --- grows as the data degrade
-(noisier or sparser), and shrinks toward zero as the data alone determine u.
+``assim_numbers.tex``. The gain is the reduction in posterior-mean RMSE from
+adding the monotonicity inequality to the PDE + noisy data.
 
 Design
 ------
@@ -162,7 +160,7 @@ def write_numbers_tex(rows: list[dict], out_dir: str) -> None:
     prose and table, computed seed-averaged from the sweep rows. The section
     ``\\input``s this file, so one R-backed run refreshes every number; the file
     is only written for the default (starved) sweep that has constrained
-    results, so the ``--uniform`` / ``--quick`` runs don't clobber it.
+    results, so the ``--uniform`` / ``--quick`` runs don't overwrite it.
     """
     if not any(r["gain_rel"] == r["gain_rel"] for r in rows):
         print(

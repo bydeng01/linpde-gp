@@ -6,7 +6,7 @@
 # Runs:
 #   1. run.py    — computes all three arms, writes comparison.txt,
 #                  diagnostics.json, fields.npz, and ablation.png
-#   2. figure.py — publication figure (svg/pdf/tiff) from fields.npz
+#   2. figure.py — figure (svg/pdf/tiff) from fields.npz
 #
 # Run from the repo root inside the container (the repo is mounted at /app):
 #
@@ -15,8 +15,8 @@
 # Requires: linpde-gp + probnum + jax + scipy for the equality-only arm and the
 # R-free prior P(C); additionally rpy2 + R packages
 # mvtnorm/tmvtnorm/TruncatedNormal/truncnorm for the inequality-only and both
-# arms (the truncated-MVN moments). Without R the script degrades gracefully:
-# the equality-only diagnostics and the R-free prior P(C) are still produced.
+# arms (the truncated-MVN moments). Without R the script still
+# produces the equality-only diagnostics and the R-free prior P(C).
 
 set -euo pipefail
 
@@ -35,7 +35,7 @@ python "$EXP/run.py"
 
 echo
 echo "============================================================"
-echo "[2/2] Publication figure — figure.py"
+echo "[2/2] Figure — figure.py"
 echo "============================================================"
 python "$EXP/figure.py"
 

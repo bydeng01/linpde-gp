@@ -97,13 +97,6 @@ class HelmholtzOperator(SumLinearFunctionOperator):
 
     where :math:`k` is the wave number and :math:`I` is the identity operator.
 
-    The Helmholtz equation :math:`(\nabla^2 + k^2)u = f` appears in:
-
-    * Acoustics: sound wave propagation
-    * Electromagnetics: time-harmonic Maxwell's equations
-    * Quantum mechanics: time-independent Schrödinger equation
-    * Seismology: elastic wave propagation
-
     Parameters
     ----------
     domain_shape : ShapeLike

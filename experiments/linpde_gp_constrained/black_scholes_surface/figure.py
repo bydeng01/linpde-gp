@@ -1,5 +1,5 @@
 """
-Publication figure for the arbitrage-constrained call-surface experiment.
+Figure for the arbitrage-constrained call-surface experiment.
 
 Conditioning the quote + Dupire-PDE posterior on the no-arbitrage
 inequalities sharply reduces the arbitrage in the extrapolated surface
@@ -11,21 +11,23 @@ Panels
 ------
   * a: setup — truth, training quotes (bulk) vs held-out quotes (wings,
        long-maturity band), virtual boxes;
-  * b-e: the 2x2 finite-difference constraint block. Column = arm
-       (quotes+E, quotes+E+C), row = constraint family (call spread d_x c,
-       calendar d_T c). The derivative field is plotted, not a violation
-       mask: red is the infeasible side, the solid red line is the
+  * b, c, e, f: the 2x2 finite-difference constraint block. Column = arm
+       (quotes+E, quotes+E+C), row = constraint family (b, c: call spread
+       d_x c; e, f: calendar d_T c). The derivative field is plotted, not a
+       violation mask: red is the infeasible side, the solid red line is the
        constraint boundary, and the dashed blue line in b, c is the lower
        leg of the two-sided spread bound -e^{x-rT}. Plotting the field keeps
        the depth of each violation;
-  * f: held-out RMSE per arm;
-  * g: arbitrage-violation rates per arm (incl. the never-imposed butterfly);
-  * h: sweep — seed-averaged held-out RMSE of quotes+E vs quotes+E+C against
+  * d: worst value over T of the same two derivatives against log-moneyness,
+       both arms;
+  * g: held-out RMSE per arm;
+  * h: arbitrage-violation rates per arm (incl. the never-imposed butterfly);
+  * i: sweep — seed-averaged held-out RMSE of quotes+E vs quotes+E+C against
        n_obs; the gap is the inequalities' value (ratio-of-means gain
        annotated; per-seed ratios are too noisy to plot, cf.
        poisson_2d_data_assimilation/figure.py).
 
-NOTE (scope of panel g): run.py:violation_rates scores only the upper leg of
+NOTE (scope of panel h): run.py:violation_rates scores only the upper leg of
 the two-sided spread bound (d_x c > 0) and does not score the price-bound
 block at all, though both are imposed by run.py:build_constraints. The dashed
 contour in b, c is therefore the only place the lower leg is visible.
@@ -59,7 +61,7 @@ from matplotlib.colors import TwoSlopeNorm
 import matplotlib.pyplot as plt
 import numpy as np
 
-# --- Publication rcParams (editable text; copied from the Poisson figures). --
+# --- rcParams, copied from the Poisson figures. -----------------------------
 mpl.rcParams.update(
     {
         "font.family": "sans-serif",
@@ -84,19 +86,15 @@ mpl.rcParams.update(
     }
 )
 
-# Palette. The four arms form one "information added" family
-# rather than four competing hues: neutral for the data-only baselines, the
-# blue signal family for the arms that carry the no-arbitrage inequalities,
-# darkening as information accrues (quotes < quotes+E; quotes+C < quotes+E+C).
-# Green and red are reserved strictly for directional cues (RMSE reduction,
-# arbitrage violations).
-C_UNC = "#4D4D4D"  # neutral_dark   — quotes+E (equality baseline)
-C_CON = "#0F4D92"  # blue_main      — quotes+E+C (full method)
-C_GAIN = "#8BCF8B"  # green_3        — RMSE reduction (gain cue)
-C_VIOL = "#B64342"  # red_strong     — arbitrage violations (drop cue)
-C_Q = "#CFCECE"  # neutral_light  — quotes only
-C_QC = "#3775BA"  # blue_secondary — quotes+C
-C_LBOUND = "#1F4E9C"  # blue_deep      — second bound of a two-sided constraint
+# Palette: greys for the arms without the no-arbitrage inequalities, blues for
+# the arms with them, green for RMSE reduction, red for arbitrage violations.
+C_UNC = "#4D4D4D"  # quotes+E (equality baseline)
+C_CON = "#0F4D92"  # quotes+E+C (full method)
+C_GAIN = "#8BCF8B"  # RMSE reduction
+C_VIOL = "#B64342"  # arbitrage violations
+C_Q = "#CFCECE"  # quotes only
+C_QC = "#3775BA"  # quotes+C
+C_LBOUND = "#1F4E9C"  # second bound of a two-sided constraint
 
 ARMS = ("quotes", "quotes+E", "quotes+C", "quotes+E+C")
 ARM_COLORS = {"quotes": C_Q, "quotes+E": C_UNC, "quotes+C": C_QC, "quotes+E+C": C_CON}
@@ -768,7 +766,7 @@ def main(out_dir: str | None = None) -> None:
     csv_path = os.path.join(out_dir, "black_scholes_sweep.csv")
     rows = _load_rows(csv_path) if os.path.exists(csv_path) else []
     if not rows:
-        print(f"NOTE: {csv_path} not found; panel f will be a placeholder.")
+        print(f"NOTE: {csv_path} not found; panel i will be a placeholder.")
 
     fig_base = os.path.join(out_dir, "figure_black_scholes_surface")
     plot(fields, diag, rows, fig_base, layout="wide")

@@ -38,9 +38,8 @@ Main experiment (see sweep.py + figure.py)
 ------------------------------------------
 Four arms on the same prior and monitors -- ``monitors``, ``monitors+E``,
 ``monitors+C``, ``monitors+E+C`` -- are scored by held-out RMSE, full-grid RMSE,
-band width, P(C|E) and a negativity diagnostic. As the data degrade (sparser /
-noisier), the equality posterior spends more mass below zero and positivity buys
-a larger RMSE and calibration gain.
+band width, P(C|E) and a negativity diagnostic. sweep.py compares ``monitors+E``
+with ``monitors+E+C`` over monitor counts and noise levels.
 
 Run from the repo root inside the container:
 
@@ -118,7 +117,7 @@ def _full_grid(n_per_axis: int):
 
 # Held-out geometry: the upwind low-concentration corner and the plume
 # centreline ray from the source along the wind. These regions are scored but
-# never observed, so they probe extrapolation where positivity bites.
+# never observed, so they probe extrapolation where positivity is active.
 _SRC = np.array([0.28, 0.34])
 
 
@@ -146,9 +145,8 @@ def _obs_points(
 
     Nested low-discrepancy design (same rationale as
     poisson_2d_data_assimilation._obs_points): points are fixed across seeds so
-    obs_seed varies only the noise; n_obs is a clean knob. Candidates falling in
-    the upwind / centreline held-out zones are dropped so those regions stay
-    data-starved.
+    obs_seed varies only the noise. Candidates falling in the upwind / centreline
+    held-out zones are dropped so those regions stay data-starved.
     """
     from scipy.stats import qmc
 
@@ -762,8 +760,8 @@ def main(
     n = data["n_eval_axis"]
     EX, EY = data["EX"], data["EY"]
 
-    # Real-data runs write suffixed files so the canonical synthetic outputs
-    # consumed by figure.py are never clobbered.
+    # Real-data runs write suffixed files so the synthetic outputs read by
+    # figure.py are not overwritten.
     sfx = "_openaq" if real_data is not None else ""
 
     table = _format_table(diag)

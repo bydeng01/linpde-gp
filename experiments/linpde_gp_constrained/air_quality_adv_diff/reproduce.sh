@@ -12,7 +12,7 @@
 #   5. Synthetic snapshot                run.py        (fields.npz, diagnostics.json)
 #   6. --data run on the sample          run.py --data (suffixed *_openaq outputs)
 #   7. Sweep + LaTeX macros              sweep.py      (sweep CSV, aq_numbers.tex)
-#   8. Publication figure                figure.py     (svg/pdf/tiff, wide + _column)
+#   8. Figure                            figure.py     (svg/pdf/tiff, wide + _column)
 #
 # Run from the repo root inside the container (the repo is mounted at /app):
 #
@@ -56,7 +56,7 @@ python "$EXP/run.py" --data "$DATA"
 echo; echo "[7/8] Sweep + LaTeX macros -- sweep.py (slow; constrained arm)"
 python "$EXP/sweep.py"
 
-echo; echo "[8/8] Publication figure -- figure.py"
+echo; echo "[8/8] Figure -- figure.py"
 python "$EXP/figure.py"
 
 echo; echo "============================================================"

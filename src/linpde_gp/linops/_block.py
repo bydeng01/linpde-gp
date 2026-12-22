@@ -138,12 +138,9 @@ class BlockMatrix2x2(pn.linops.LinearOperator):
         elif is_spd:
             assert (B is None) ^ (C is None)  # Exactly one of B or C must be None
             assert self._A.is_symmetric and self._D.is_symmetric
-            # assert self._A.is_positive_definite
-            # MODIFICATION: For complex matrices, skip the positive definite assertion
-            # as it may not be properly set yet
+            # `is_positive_definite` may not be set for complex matrices
             if not np.issubdtype(self._A.dtype, np.complexfloating):
                 assert self._A.is_positive_definite
-            # END MODIFICATION
             if C is None:
                 self._B = pn.linops.aslinop(B)
                 self._C = self._B.T
@@ -196,15 +193,12 @@ class BlockMatrix2x2(pn.linops.LinearOperator):
     @property
     def schur(self) -> pn.linops.LinearOperator:
         if self._schur is None:
-            # if self._is_symmetric and self._is_positive_definite:
-            # MODIFICATION: for complex matrices, always use the general path,
-            # not the SPD-specific path
+            # Complex matrices always use the general path, not the SPD-specific path
             if (
                 self._is_symmetric
                 and self._is_positive_definite
                 and not np.issubdtype(self._A.dtype, np.complexfloating)
             ):
-                # END MODIFICATION
                 L_A_inv_B = self.L_A_inv_B
                 self._schur = self.D - L_A_inv_B.T @ L_A_inv_B
             else:
@@ -259,10 +253,8 @@ class BlockMatrix2x2(pn.linops.LinearOperator):
         b0, b1 = self._split_input(B, axis=-2)
         if self.is_block_diagonal:
             return np.concatenate((self.A.inv() @ b0, self.D.inv() @ b1), axis=-2)
-        # if self.is_symmetric:
-        # MODIFICATION:
+        # Complex matrices do not use the Cholesky path
         if self.is_symmetric and not np.issubdtype(self.dtype, np.complexfloating):
-            # END MODIFICATION
             L = self.cholesky(True)
             return L.T.inv() @ (L.inv() @ B)
         if self.is_lower_triangular:

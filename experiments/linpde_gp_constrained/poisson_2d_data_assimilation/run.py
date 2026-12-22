@@ -47,10 +47,10 @@ virtual grid.
 
 Main experiment (see ``sweep.py`` + ``figure.py``)
 --------------------------------------------------
-The inequality's marginal value --- the reduction in mean RMSE it buys --- is
-plotted against ``sigma_obs`` and against ``n_obs``. Hypothesis: the inequality
-helps *more* as the data degrades (noisier / sparser), because the equality
-posterior then leaves more of ``u`` undetermined for the shape constraint to fix.
+The reduction in mean RMSE from adding the inequality is plotted against
+``sigma_obs`` and against ``n_obs``. With noisier or sparser data the equality
+posterior leaves more of ``u`` undetermined, so the shape constraint has more
+to correct.
 
 Run from the repo root inside the container:
 
@@ -122,16 +122,13 @@ def _obs_points(
     Two layouts:
 
     * ``obs_random=False`` (default): a deterministic, space-filling
-      Halton low-discrepancy set. This is the key design choice for the sweep:
-      because the points are fixed (not redrawn per seed) and *nested* (the first
-      ``n_obs`` points of a single sequence), the seeds vary only the noise
-      realisation and the ``n_obs`` axis is a clean knob — adding points fills
-      the domain more densely without the placement lottery that an i.i.d.
-      uniform design suffers at small ``n_obs`` (where *where* the points land
-      dominates the reconstruction and buries the trend). It is also the
-      standard space-filling sensor-placement design for data assimilation.
-    * ``obs_random=True``: i.i.d. Uniform over the box (requires ``rng``); kept
-      for ablation. Not recommended for the sweep — see the note above.
+      Halton low-discrepancy set. The points are fixed (not redrawn per seed)
+      and *nested* (the first ``n_obs`` points of a single sequence), so the
+      seeds vary only the noise realisation and increasing ``n_obs`` only adds
+      points. With an i.i.d. uniform design at small ``n_obs`` the random
+      placement dominates the reconstruction error.
+    * ``obs_random=True``: i.i.d. Uniform over the box (requires ``rng``); not
+      used in the sweep.
 
     Setting ``obs_hi < 1`` leaves the top-right corner data-starved: this
     reproduces the partial-BC geometry under noise (no information

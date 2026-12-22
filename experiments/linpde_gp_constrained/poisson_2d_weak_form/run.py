@@ -1,6 +1,6 @@
 """
 2D Poisson with a pointwise (collocation) PDE residual on the equality side,
-plus a monotonicity inequality on the first coordinate
+plus monotonicity inequalities in both coordinates
 ====================================================================
 
 Extension of poisson_weak_form/run.py to the unit square.
@@ -31,7 +31,8 @@ quantity reduces to point evaluations of the closed-form bivariate operators
 
 Inequality side
 ---------------
-Monotonicity in the first coordinate, ∂_x u(x_v^k) ≥ 0, on a 6×6 virtual grid.
+Monotonicity in both coordinates, ∂_x u(x_v^k) ≥ 0 and ∂_y u(x_v^k) ≥ 0, on a
+4×4 virtual grid.
 
 Run from the repo root inside the container:
 
@@ -561,7 +562,7 @@ def main(out_dir: str | None = None) -> None:
         )
     print(f"Saved fields: {os.path.join(out_dir, 'fields.npz')}")
 
-    # Quick 2×2 diagnostic heatmaps (the publication figure is figure.py).
+    # Quick 2×2 diagnostic heatmaps (the paper figure is figure.py).
     truth = data["truth"].reshape(n, n)
     unc = data["unc_mean"].reshape(n, n)
     con = data["con_mean"].reshape(n, n)

@@ -1,10 +1,7 @@
 r"""Sweep the positivity constraint's value vs data quality (n_obs, sigma_obs).
 
-Hypothesis: the positivity inequality's marginal value --- the held-out RMSE
-reduction and the calibration (sub-zero tail) reduction it buys on top of the
-PDE + monitors --- grows as the data degrade (sparser / noisier), because the
-equality posterior then spends more probability mass below zero for positivity
-to reclaim. As the data alone determine c >= 0, the gain shrinks toward zero.
+The value is the reduction in held-out RMSE and in the sub-zero tail from adding
+the positivity inequality to the PDE + monitors.
 
 Design
 ------

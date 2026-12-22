@@ -21,13 +21,6 @@ This lets us pass mean=0 to gp_constr's GPmodel (whose 'mean' parameter is a
 *constant scalar*, not a callable) while folding the spatially-varying
 posterior mean of u into spatially-varying inequality bounds at the virtual
 points X_v.
-
-Why this is the cleanest fix
-----------------------------
-gp_constr's GPmodel only supports a constant prior mean. Modifying it to
-accept a callable mean would be an upstream edit to a paper-backed library;
-the wrapper-level fix below is mathematically equivalent and requires zero
-upstream change.
 """
 
 from __future__ import annotations
@@ -63,12 +56,6 @@ def transform_bounds_for_zero_mean(
 
     Notes
     -----
-    The transformation is purely linear: by linearity of L_ineq,
-    ``L_ineq (u - m_E) = L_ineq u - L_ineq m_E``, so the original event
-    ``{a <= L_ineq u <= b}`` is the same as
-    ``{a - L_ineq m_E <= L_ineq (u - m_E) <= b - L_ineq m_E}``. This holds
-    pathwise and therefore preserves the truncated-Gaussian posterior exactly.
-
     The function performs no shape inference about L_ineq (e.g., whether it
     is identity, a directional derivative, or a Laplacian); the caller is
     responsible for evaluating L_ineq m_E at the virtual points using the

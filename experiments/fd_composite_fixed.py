@@ -6,7 +6,8 @@ To align the FDM column with the GP panels, this:
     masked to the same silhouette the GP figure uses (``save_main_figure`` in
     helmholtz_brain_forward_bvp.py), so the FDM brain is pixel-aligned in
     size, aspect and outline with Measured/Predicted.
-Self-contained: re-solves the 3 mm FDM, reproducing fd_panels_3mm.py.
+Self-contained: re-solves the FDM, at the full 1.5 mm resolution by default or
+at 3 mm (as in fd_panels_3mm.py) with FD_DISPLAY=3mm.
 """
 
 import os
@@ -39,7 +40,7 @@ RHO = 1040.0  # kg/m^3 (brain tissue)
 SUB, FREQ, COMP = "U01_UDEL_0003_01", 70, 0  # subject 0003, 70 Hz, comp x (curl)
 RASTER_W = 1703
 
-# ----------------------------------------------------------------- FDM 3 mm solve
+# ---------------------------------------------------------------------- FDM solve
 fd = f"{ROOT}/{SUB}_v4/{SUB}_MRE_AP_{FREQ}Hz"
 reg = f"{ROOT}/{SUB}_v4/{SUB}_register_to_MRE"
 stem = f"{SUB}_MRE_AP_{FREQ}Hz"

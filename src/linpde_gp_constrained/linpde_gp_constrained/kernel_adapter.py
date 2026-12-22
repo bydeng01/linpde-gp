@@ -15,12 +15,12 @@ kernel and concatenating:
 with ``n_E_total = sum_l output_size(L_l)``. ``G`` is the full block gram
 matrix (already assembled by linpde-gp inside ``posterior_gp.gram``).
 
-When every ``L_l`` is an ``_EvaluationFunctional`` —
-i.e., point measurement / point boundary condition — so
+When every ``L_l`` is an ``_EvaluationFunctional`` (point measurement or point
+boundary condition),
 
     L_l k(x, ·) = k(x, X_E^{(l)}),     kLa(x) = k(x, X_E_total).
 
-This adapter generalises to ``L_l`` arising from PDE residuals discretised on
+The adapter also supports ``L_l`` arising from PDE residuals discretised on
 a finite test basis (``L2Projection_UnivariateLinearInterpolationBasis``,
 ``CompositeLinearFunctional`` of the form ``l2_proj @ Laplacian``, etc.).
 The Schur formula above is unchanged; only ``kLa(x)`` and its first
@@ -58,14 +58,6 @@ linpde-gp's argnum=0 also means "differentiate the first kernel argument"
 operator-on-first-argument). The conventions therefore agree directly:
     gp_constr Ki0  <->  linpde-gp PartialDerivative(...)(k_E, argnum=0)
     gp_constr Kij  <->  linpde-gp Partial_i(argnum=0) o Partial_j(argnum=1)
-
-Hyperparameter-optimization regression guard
---------------------------------------------
-gp_constr's GPmodel.optimize() reaches into the kernel via
-set_params/get_params/K_gradients. The two-stage integration framework
-freezes equality-side hyperparameters before this adapter is built; calling
-optimize() through the adapter would silently break that contract. We raise
-NoHyperparamOptimization on these calls.
 """
 
 from __future__ import annotations
@@ -78,10 +70,9 @@ import numpy as np
 class NoHyperparamOptimization(RuntimeError):
     """Raised when a caller attempts hyperparameter optimization via the adapter.
 
-    The two-stage LinPDE-GP × gp_constr integration freezes equality-side
-    hyperparameters before the inequality-conditioning step. Hyperparameter
-    optimization through gp_constr's GPmodel.optimize() would bypass that
-    framing, so we raise instead of silently allowing it.
+    Equality-side hyperparameters are frozen before the inequality-conditioning
+    step. gp_constr's GPmodel.optimize() would change them through
+    set_params / get_params / K_gradients, so the adapter raises on these calls.
     """
 
 
@@ -94,7 +85,7 @@ class LinPDEKernelAdapter:
         A linpde-gp ConditionalGaussianProcess (the result of
         ``prior.condition_on_observations(...)``). Hyperparameters of the
         underlying prior covariance must already be frozen before this adapter
-        is constructed; the adapter does not provide a path to retune them.
+        is constructed.
 
     Notes
     -----
@@ -147,19 +138,9 @@ class LinPDEKernelAdapter:
         self._derivative_setup_done = False
 
     def _ensure_derivative_setup(self) -> None:
-        """Populate the prior-cov / Ls / gram triple needed for Ki0 / Kij.
+        """Populate the attributes needed for Ki0 / Kij (listed in ``__init__``).
 
-        Lazy: only invoked when the caller asks for a derivative kernel.
-        Idempotent.
-
-        For each functional ``L_l`` in the equality list we record:
-          * its ``output_size`` (so we know the block width contributed to
-            ``kLa(x)``);
-          * a flag ``_eval_only`` which is True iff every ``L_l`` is a plain
-            point-evaluation functional. The all-eval case admits a fast
-            path that bypasses linpde-gp's per-functional cross-cov dispatch
-            and directly evaluates the prior kernel at the concatenated
-            ``X_E``.
+        Only invoked when the caller asks for a derivative kernel. Idempotent.
         """
         if self._derivative_setup_done:
             return
@@ -173,10 +154,7 @@ class LinPDEKernelAdapter:
         self._block_sizes = [int(np.prod(L.output_shape, dtype=int)) for L in self._Ls]
         self._eval_only = all(isinstance(L, _EvaluationFunctional) for L in self._Ls)
 
-        # Eval-only fast path: store concatenated X_E for direct prior-kernel
-        # evaluation. Skipped (set to None) in the generic path where some L
-        # is a non-evaluation functional and the per-block cross-cov dispatch
-        # is the only valid route.
+        # Eval-only fast path: concatenated X_E for direct prior-kernel evaluation.
         if self._eval_only and len(self._Ls) > 0:
             self._X_E_total = np.concatenate(
                 [np.asarray(L.X) for L in self._Ls], axis=0
@@ -238,10 +216,7 @@ class LinPDEKernelAdapter:
     def K(self, X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
         """k_E(X1[a], X2[b]) — shape (n1, n2).
 
-        We delegate to ``posterior.cov(...)`` directly. This goes through the
-        numpy ``_evaluate`` path (not the broken ``_evaluate_jax`` path) and
-        is mathematically the conditional kernel
-        ``k_E(x, x') = k(x,x') - k(x,X_E)^T G^{-1} k(X_E, x')``.
+        Evaluates ``posterior.cov``, which is the conditional kernel k_E.
         """
         x0, x1 = self._format_for_pair(X1, X2)
         return np.asarray(self._gp.cov(x0, x1))
@@ -251,7 +226,7 @@ class LinPDEKernelAdapter:
 
         Computed by forming the full (n, n) Gram and extracting the diagonal.
         For very large virtual-point sets a dedicated diagonal evaluator
-        would be faster, but correctness first.
+        would be faster.
         """
         return np.diag(self.K(X, X))
 
@@ -261,10 +236,8 @@ class LinPDEKernelAdapter:
         Implementation: directly from the formula
             ∂_{x_i} k_E(x, x') = ∂_{x_i} k(x, x')
                                - (∂_{x_i} kLa)(x)^T · G^{-1} · kLa(x').
-        Only the *prior* kernel is differentiated, so we never go through
-        ConditionalGaussianProcess.CovarianceFunction._evaluate_jax (which
-        has multiple JAX-tracing bugs in upstream linpde-gp). The gram-matrix
-        solve is on numpy arrays — also no JAX tracing.
+        Only the *prior* kernel is differentiated, which avoids JAX-tracing the
+        conditional covariance (see docs/upstream-issues.md).
 
         ``kLa(x)`` is the concatenation of ``L_l(prior_cov(x, ·))`` over the
         equality functionals (point evaluation, L2 projection, L2 projection
@@ -355,10 +328,8 @@ class LinPDEKernelAdapter:
     def Kii_diag(self, X: np.ndarray, i: int) -> np.ndarray:
         """diag of Kij(X, X, i, i) — shape (n,).
 
-        Implemented via Kij; this is correct but not the most efficient route
-        (it builds the full (n, n) matrix and extracts the diagonal). If
-        performance on large virtual-point sets becomes an issue, register a
-        dedicated diagonal evaluator.
+        Like :meth:`K_diag`, this forms the full (n, n) matrix and extracts the
+        diagonal.
         """
         return np.diag(self.Kij(X, X, i, i))
 
@@ -385,14 +356,6 @@ class LinPDEKernelAdapter:
         )
 
     # -------------------------------------------------------------------------
-    # Hook for subclasses that expose a *prior* (no equality conditioning).
-    # The base class always reduces to the conditional kernel k_E; the
-    # PriorKernelAdapter below short-circuits the Schur correction so that
-    # k_E = k.  Subclasses overriding Ki0 / Kij call _partial_along and
-    # _format_for_pair, which are inherited unchanged.
-    # -------------------------------------------------------------------------
-
-    # -------------------------------------------------------------------------
     # Internal: build PartialDerivative for axis i.
     # -------------------------------------------------------------------------
     def _partial_along(self, i: int):
@@ -416,14 +379,10 @@ class LinPDEKernelAdapter:
         ``DirectionalDerivative`` handlers for ExpQuad / half-integer Matern
         are dimension-generic and closed-form
         (``ExpQuad_Identity_DirectionalDerivative`` and its compositions).
-        This keeps the entire derivative chain inside registered closed-form
-        handlers in 2D+, with zero upstream edits. The sign convention matches
-        the scalar path (and is guarded by the Ki0/Kij finite-difference
-        tests).
+        The sign convention matches the scalar path (checked by the Ki0/Kij
+        finite-difference tests).
         """
-        # Lazy import: this module can be inspected without a working
-        # linpde-gp install (e.g. for unit testing the shape adapter against a
-        # mock cov).
+        # Lazy import: keep this module importable without linpde-gp.
         from linpde_gp.linfuncops.diffops import (
             DirectionalDerivative,
             PartialDerivative,
@@ -476,7 +435,7 @@ class LinPDEKernelAdapter:
     # last axis gives the row vector ``kLa(x)`` of length ``n_E_total``.
     #
     # For the differentiated kLa, we differentiate the *prior* kernel first
-    # (a clean closed-form path for ExpQuad/Matern) and only then apply L_l
+    # (closed form for ExpQuad/Matern) and only then apply L_l
     # via dispatch. This sidesteps the missing
     # ``LinearFunctionOperator(L2Projection_crosscov)`` handler in upstream
     # linpde-gp and keeps the entire computation inside dispatched routes
@@ -550,11 +509,8 @@ class PriorKernelAdapter(LinPDEKernelAdapter):
     unchanged — they already delegate to ``self._gp.cov``, which for a prior GP
     *is* ``k``.
 
-    This keeps the inequality-only arm on exactly the same numerical path as the
-    other arms (same ``ConstrainedLinPDEPosterior`` / gp_constr machinery, same
-    closed-form ``DirectionalDerivative`` handlers), isolating the single
-    difference that matters for the ablation: the absence of the PDE/BC
-    equality information.
+    The inequality-only arm therefore uses the same numerical path as the other
+    arms and differs only in the missing PDE/BC equality information.
 
     Parameters
     ----------
@@ -569,7 +525,7 @@ class PriorKernelAdapter(LinPDEKernelAdapter):
     -----
     Like the base adapter this is read-only and raises
     :class:`NoHyperparamOptimization` from ``set_params`` / ``get_params`` /
-    ``K_gradients`` (inherited), so the two-stage freeze contract is preserved.
+    ``K_gradients`` (inherited).
     """
 
     def __init__(self, prior_gp: Any) -> None:
@@ -590,9 +546,8 @@ class PriorKernelAdapter(LinPDEKernelAdapter):
         self._gp = prior_gp
         self._prior_cov = prior_gp.cov
 
-        # No equality functionals: there is nothing to set up and no
-        # representer correction. We populate the same private attributes the
-        # base class would, so any inherited code that inspects them is happy.
+        # No equality functionals and no representer correction; set the private
+        # attributes that the base class would set.
         self._Ls = []
         self._block_sizes = []
         self._eval_only = False

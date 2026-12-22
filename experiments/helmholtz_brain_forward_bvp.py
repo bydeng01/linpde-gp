@@ -175,10 +175,8 @@ def empirical_residual(
 ):
     """Return per-voxel residual r and forcing magnitude |k^2 u|.
 
-    The relative diagnostic is |r| / |k^2 u| (matching
-    ``data/.../scripts/helmholtz_residual_demo.py``). Normalizing by |u|
-    instead would disagree with the demo by ~5 orders of magnitude when k^2
-    is in 1/m^2.
+    The relative diagnostic is |r| / |k^2 u|. Normalizing by |u| instead would
+    change it by ~5 orders of magnitude, since k^2 is in 1/m^2.
     """
     dx, dy, dz = (s * 1e-3 for s in spacing_mm)
     interior = mask.copy()
@@ -1141,7 +1139,7 @@ def save_main_figure(
         # and one for the Im channel (middle row), on a single shared
         # uncertainty scale with one colorbar. The magnitude row has no native
         # posterior s.d. (|u| is nonlinear in the two GP outputs, so the solver
-        # does not produce one), so that cell carries a short note.
+        # does not produce one), so that cell is left empty.
         std_R_v = np.where(interior_slice & np.isfinite(std_R), std_R, np.nan)
         std_I_v = np.where(interior_slice & np.isfinite(std_I), std_I, np.nan)
         finite_std = np.concatenate(

@@ -375,8 +375,8 @@ def test_pde_residual_validation():
 
     # Test case 2: GP solution
     # Use smaller k² to make the problem easier for GP approximation
-    k_squared_gp = 1.0  # Reduced from 2.25
-    boundary_values_gp = (1.0, 0.8)  # Less variation
+    k_squared_gp = 1.0
+    boundary_values_gp = (1.0, 0.8)
 
     bvp_gp = linpde_gp.problems.pde.HelmholtzEquationDirichletProblem(
         domain=spatial_domain,
@@ -416,9 +416,7 @@ def test_pde_residual_validation():
     )
 
     # Compute residual for GP solution
-    X_test_interior = spatial_domain.uniform_grid(
-        15, inset=0.3
-    )  # Even fewer test points, larger inset
+    X_test_interior = spatial_domain.uniform_grid(15, inset=0.3)
     residual_gp = compute_pde_residual_finite_diff(
         lambda x: u_gp.mean(x.reshape(-1, 1)).flatten(),
         k_squared_gp,

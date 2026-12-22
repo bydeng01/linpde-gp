@@ -137,7 +137,7 @@ class HelmholtzEquation(LinearPDE):
         domain = domains.asdomain(domain)
 
         if not is_variable_G:
-            # --- Scalar code path (unchanged) -----------------------------
+            # --- Scalar code path -----------------------------------------
             G_complex = complex(self._G_real, self._G_imag)
             k_squared_complex = (self._rho * self._omega**2) / G_complex
             if abs(k_squared_complex.imag) < 1e-12:

@@ -3,11 +3,8 @@ Sweep the inequalities' held-out RMSE gain against quote count (n_obs) and
 quote noise (sigma_obs) for the arbitrage-constrained call-surface experiment.
 
 This produces the numbers for ``figure.py`` and
-``bs_numbers.tex``. Hypothesis (as in poisson_2d_data_assimilation):
-the no-arbitrage inequalities' marginal value over the Dupire-PDE equality
-posterior --- the reduction in held-out RMSE on the extrapolation regions ---
-grows as the quotes degrade (fewer / noisier) and shrinks as the data alone
-pin the surface.
+``bs_numbers.tex``. The gain is the reduction in held-out RMSE on the
+extrapolation regions relative to the Dupire-PDE equality posterior.
 
 Design
 ------

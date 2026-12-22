@@ -61,8 +61,7 @@ from linpde_gp_constrained import (
 )
 
 # -----------------------------------------------------------------------------
-# Publication rcParams. Editable text in SVG/PDF, no top/right spines, thin
-# lines. Body text is 7 pt.
+# rcParams: no top/right spines, thin lines, 7 pt body text.
 # -----------------------------------------------------------------------------
 mpl.rcParams.update(
     {

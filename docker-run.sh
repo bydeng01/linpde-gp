@@ -18,7 +18,6 @@ show_usage() {
     echo "  test      - Run tests inside the container"
     echo "  jupyter   - Start Jupyter notebook server"
     echo "  nbconvert <notebook.ipynb> - Headlessly execute a notebook (output: <name>.executed.ipynb)"
-    echo "  metrics [N_PDE]            - Run the instrumented 3D Helmholtz metrics script (default N_PDE=10)"
     echo "  shell     - Open a shell in the running container"
     echo "  stop      - Stop the running container"
     echo "  clean     - Remove container and image"
@@ -79,17 +78,6 @@ run_nbconvert() {
     echo "Done. Executed notebook: $output"
 }
 
-# Function to run the instrumented 3D Helmholtz metrics script
-run_metrics() {
-    local n_pde="${1:-10}"
-    echo "Running 3D Helmholtz metrics (N_pde=${n_pde})..."
-    echo "   Watch the last [RSS ...] line: if it gets killed, that line is where memory spiked."
-    # -u: unbuffered, so progress/RSS lines flush before any OOM kill.
-    docker-compose run --rm linpde-gp \
-        python -u experiments/compute_metrics_helmholtz3d.py --n-pde "${n_pde}"
-    echo "Done. Metrics JSON: experiments/helmholtz3d_complex_metrics.json"
-}
-
 # Function to open shell
 open_shell() {
     echo "Opening shell in container..."
@@ -127,9 +115,6 @@ case "${1:-}" in
         ;;
     "nbconvert")
         run_nbconvert "$2"
-        ;;
-    "metrics")
-        run_metrics "$2"
         ;;
     "shell")
         open_shell

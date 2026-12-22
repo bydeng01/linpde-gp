@@ -1,5 +1,5 @@
 """
-Publication figure for the positivity-constrained advection-diffusion experiment.
+Figure for the positivity-constrained advection-diffusion experiment.
 
 Conditioning the steady advection-diffusion posterior on nonnegativity
 reduces the spurious sub-zero mass the PDE + sparse-monitor posterior places

@@ -1,5 +1,5 @@
 """
-Publication figure for the 3-way ablation on the free-boundary
+Figure for the 3-way ablation on the free-boundary
 2D Poisson problem: equality-only vs inequality-only vs both.
 
 The PDE-equality posterior and the scale-free monotonicity constraint each
@@ -12,7 +12,7 @@ Panels:
     a  truth u*            (+ setup: partial-BC edges, PDE collocation, virtual pts)
     b  equality only       (failure 1: reverts toward 0 at the free corner; non-monotone)
     c  inequality only     (failure 2: monotone but wrong magnitude; widest band)
-    d  both (E, C)         (the fix)                       [a-d share one colour scale]
+    d  both (E, C)                                         [a-d share one colour scale]
     e  diagonal slice u(s,s): truth vs the three arms      [the mechanism]
     f  metrics relative to equality-only: RMSE / band / free-corner error
 
@@ -42,7 +42,7 @@ from matplotlib.lines import Line2D
 import matplotlib.pyplot as plt
 import numpy as np
 
-# ---- Editable-text rules (must precede any figure) --------------------------
+# ---- rcParams (must precede any figure) --------------------------------------
 plt.rcParams["font.family"] = "sans-serif"
 plt.rcParams["font.sans-serif"] = [
     "DejaVu Sans",
@@ -72,14 +72,11 @@ mpl.rcParams.update(
     }
 )
 
-# Restrained palette: one neutral family (reference / deficient
-# baselines), one signal family (the combined posterior), green reserved for the
-# directional gain cue only.
 C_TRUTH = "#272727"  # near-black reference
-C_EQ = "#767676"  # neutral mid — equality only (deficient baseline)
-C_IN = "#3775BA"  # blue — inequality only (the other deficient baseline)
-C_BOTH = "#B64342"  # signal red — both
-C_GAIN = "#2E9E44"  # green — directional gain cue only
+C_EQ = "#767676"  # grey — equality only
+C_IN = "#3775BA"  # blue — inequality only
+C_BOTH = "#B64342"  # red — both
+C_GAIN = "#2E9E44"  # green — improvement
 FIELD_CMAP = "viridis"
 
 MM = 1.0 / 25.4
@@ -187,7 +184,7 @@ def main():
     for ax in (ax_e, ax_i, ax_b):
         ax.set_yticklabels([])
 
-    # Setup overlay on the truth panel only (defines the visual vocabulary).
+    # Setup overlay on the truth panel only.
     # Kept light so the field stays readable underneath.
     ax_t.plot(
         X_bc[:, 0],
@@ -248,7 +245,7 @@ def main():
                 alpha=0.85,
             )
 
-    # Inline metric per reconstruction (self-quantifying panels).
+    # Metrics printed inside each reconstruction panel.
     def _metric_tag(ax, text):
         ax.text(
             0.05,
@@ -276,7 +273,7 @@ def main():
             ax_b, f"RMSE {d_bo['l2']:.2f}\ncorner {d_bo['free_corner_err']:.2f}"
         )
 
-    # Failure / fix call-outs (direct annotation at the free corner (1,1)).
+    # Annotations at the free corner (1,1).
     ax_e.annotate(
         "reverts to 0\n(non-monotone)",
         xy=(0.97, 0.97),

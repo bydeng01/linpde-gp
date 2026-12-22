@@ -1,5 +1,5 @@
 """
-Publication figure for the 2D Poisson problem with incomplete
+Figure for the 2D Poisson problem with incomplete
 (partial) boundary information.
 
 Seven-panel supplementary version of figure.py (panels a--g). It writes the
@@ -7,9 +7,7 @@ Seven-panel supplementary version of figure.py (panels a--g). It writes the
 
 When boundary information is incomplete, the PDE-equality posterior is
 under-determined and non-monotone near the free corner; adding monotonicity
-inequality information restores an accurate, shape-correct solution and
-sharply lowers predictive uncertainty. Equality and inequality information
-are complementary --- neither alone suffices.
+inequality information reduces both the error and the predictive uncertainty.
 
 Layout: the mechanism panel is referenced first in the text, so it leads the
 figure at full width; the six maps then form a 2x3 grid in which each column
@@ -54,7 +52,7 @@ from matplotlib.lines import Line2D
 import matplotlib.pyplot as plt
 import numpy as np
 
-# ---- Editable-text rules -----------------------------------------------------
+# ---- rcParams ----------------------------------------------------------------
 mpl.rcParams["font.family"] = "sans-serif"
 mpl.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial", "Helvetica", "sans-serif"]
 mpl.rcParams["svg.fonttype"] = "none"

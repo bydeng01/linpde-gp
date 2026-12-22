@@ -15,12 +15,12 @@ On Ω = [0, 1] consider
 
 with the manufactured monotone solution
 
-    u_true(x) = (1 - cos(π x)) / 2,
+    u_true(x) = (e^x - 1) / (e - 1),
 
 so
 
-    f(x) = -u_true''(x) = -(π² / 2) cos(π x),
-    u_true'(x) = (π / 2) sin(π x) >= 0  on [0, 1].
+    f(x) = -u_true''(x) = -e^x / (e - 1),
+    u_true'(x) = e^x / (e - 1) > 0  on [0, 1].
 
 ``u_true`` is C^infty, monotone, with the boundary values (0, 1).
 
@@ -42,9 +42,8 @@ u(1) = 1`` are added as a separate ``_EvaluationFunctional`` block.
 Inequality side
 ---------------
 Monotonicity on a virtual grid: ``u'(x_v) >= 0`` at ``n_v`` evenly spaced
-virtual points. In this setting the inequality bites against a posterior
-whose equality information is the PDE residual — not direct observations of
-``u``.
+virtual points. The equality information is the PDE residual, not direct
+observations of ``u``.
 
 Reporting
 ---------
@@ -138,9 +137,7 @@ def main(out_dir: str | None = None) -> None:
     # lengthscale 0.25 the prior has many more effective DOF than that, so
     # the equality side under-determines u — the unconstrained mean
     # is allowed to be visibly off truth, and (combined with the monotone-
-    # with-margin u_true above) the inequality has room to pull it back
-    # without introducing the endpoint-slope bias that dominated when
-    # u_true' vanished at the boundary.
+    # with-margin u_true above) the inequality has room to pull it back.
     test_grid = np.linspace(0.0, 1.0, 4)  # 4 grid points -> 2 interior hats
     test_basis = linpde_bases.UnivariateLinearInterpolationBasis(
         test_grid, zero_boundary=False

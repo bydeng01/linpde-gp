@@ -20,18 +20,11 @@ truncation against the polyhedron ⋃_l { a_l ≤ L_{ineq,l} v(X_v^{(l)}) ≤ b_
 breaks Gaussianity; this wrapper builds the constrained posterior u | (E, C)
 by feeding (k_E, m_E) into Agrell's gp_constr machinery.
 
-Mean-subtraction trick
-----------------------
-gp_constr's GPmodel only accepts a constant scalar ``mean``. To support the
-spatially-varying posterior mean m_E without modifying upstream code, we
-center the process: pass ``mean = 0`` to gp_constr and fold the mean into the
-inequality bounds via
-
-    a' := a - L_ineq m_E(X_v),    b' := b - L_ineq m_E(X_v).
-
-By linearity of L_ineq, the event {a ≤ L_ineq u ≤ b} is the same as
-{a' ≤ L_ineq (u - m_E) ≤ b'}. After gp_constr returns a sample of the
-centered process, we add m_E(X) back at output time.
+Mean subtraction
+----------------
+gp_constr's GPmodel only accepts a constant scalar ``mean``. We pass
+``mean = 0``, shift the inequality bounds by L_ineq m_E(X_v), and add m_E(X)
+back to the outputs. See ``mean_handling.py`` for the identity.
 
 Equality noise is not re-applied. The kernel adapter exposes k_E directly,
 which has already absorbed the equality observation noise (sigma_E^2) inside
@@ -39,15 +32,10 @@ the gram matrix. We therefore pass ``likelihood = 0`` to gp_constr.
 
 Empty equality conditioning slot
 --------------------------------
-gp_constr always conditions on training data Y at points X. We have already
-conditioned on E at the linpde-gp side, so we want gp_constr to perform
-*only* the inequality conditioning. We achieve this by passing
-``X_training = empty((0, d))``, ``Y_training = empty(0)``: with zero
-equality observations, gp_constr's intermediate quantities (v_1, A_1, ...)
-that depend on training data collapse cleanly to zero / empty, and the
-constrained-posterior expression reduces to inequality conditioning of the
-base GP defined by the kernel adapter (which IS u | E). See the docstring of
-:class:`_EmptyEqualityGPmodel` for the algebra.
+gp_constr always conditions on training data Y at points X. linpde-gp has
+already conditioned on E, so we pass empty training data and gp_constr performs
+only the inequality conditioning. See :func:`_empty_safe_gpmodel` for the
+algebra.
 
 Wrapper boundary
 ----------------
@@ -59,11 +47,6 @@ strictly:
   (iii) populate gp_constr.GPmodel with our adapter, our (transformed)
         constraints, and the empty equality slot,
   (iv)  re-add m_E to gp_constr's outputs.
-
-It also exposes :attr:`gp_constr_model` for advanced use, but explicitly
-forbids calling :meth:`optimize` on it: the kernel adapter raises
-:class:`NoHyperparamOptimization` from set_params/get_params/K_gradients,
-preventing hyperparameter changes after equality conditioning.
 """
 
 from __future__ import annotations
@@ -81,19 +64,12 @@ from .mean_handling import transform_bounds_for_zero_mean
 # -----------------------------------------------------------------------------
 # Workaround for a numpy 2.x × np.matrix incompatibility surfaced in gp_constr.
 # -----------------------------------------------------------------------------
-# gp_constr stores the sample tensor ``fs_sim`` as ``np.matrix`` (its codebase
-# was written when matrix was the idiomatic 2-D container). In numpy 2.x,
-# ``np.percentile`` internally does ``diff * t`` on a sliced view of the input
-# array; if the input is ``np.matrix`` the slice is also ``np.matrix``, whose
-# ``__mul__`` is matrix multiplication, not elementwise. The shapes
-# disagree and a ``ValueError: shapes (k, n) and (k, 1) not aligned`` is
-# raised. This happens at gp_constr/GPConstr/model.py:380 inside
-# ``calc_posterior_constrained``.
-#
-# Wrapper-side workaround: monkey-patch ``np.percentile`` for the duration of
-# the gp_constr call, coercing ``np.matrix`` inputs to plain ``np.ndarray``.
-# The module-level binding is restored on exit; concurrent NumPy calls can
-# still see the temporary wrapper while the context is active.
+# gp_constr stores its samples as ``np.matrix``. In numpy 2.x the interpolation
+# inside ``np.percentile`` then performs a matrix multiplication and raises a
+# shape error (see docs/upstream-issues.md). We patch ``np.percentile`` for the
+# duration of the gp_constr call and coerce ``np.matrix`` inputs to
+# ``np.ndarray``. The binding is module-wide, so concurrent NumPy calls see the
+# wrapper while the context is active.
 @contextlib.contextmanager
 def _matrix_safe_numpy_percentile():
     """Context manager: ``np.percentile`` accepts ``np.matrix`` for the duration.
@@ -122,8 +98,8 @@ def _seed_r_rng(seed: int = 0) -> None:
     tmvtnorm::mtmvnorm and mvtnorm::pmvnorm (GenzBretz) use *randomized*
     quasi-Monte Carlo, and rtmvnorm's samplers consume R's RNG stream, so
     without a fixed seed repeated calls differ at the quadrature tolerance
-    (~0.5% observed run-to-run). Seeding wrapper-side keeps gp_constr
-    untouched and makes every moment-based summary bitwise reproducible.
+    (~0.5% observed run-to-run). Seeding makes every moment-based summary
+    bitwise reproducible.
     No-op when rpy2/R is unavailable; the delegated call raises its own
     informative error in that case.
     """
@@ -329,11 +305,8 @@ def _empty_safe_gpmodel(adapter: LinPDEKernelAdapter, constr_likelihood: float):
             m = L1L2T_K_xv_xv.shape[0]
             self.v1 = np.matrix(np.zeros((0, m)))
             self.A1 = np.matrix(np.zeros((m, 0)))
-            # B1 = Cov(L_ineq u(X_v)) + eps_v I. Stacking multiple correlated
-            # derivative blocks (e.g. d/dx and d/dy on one virtual grid) makes
-            # this severely ill-conditioned; the R truncated-MVN routines need a
-            # strictly PD sigma, so we adaptively raise eps_v to the smallest
-            # value that Cholesky-factorises.
+            # B1 = Cov(L_ineq u(X_v)) + eps_v I, with eps_v raised if needed so
+            # that B1 is PD (see _make_positive_definite).
             self.B1 = np.matrix(
                 _make_positive_definite(L1L2T_K_xv_xv, self.constr_likelihood)
             )
@@ -366,8 +339,7 @@ class ConstrainedLinPDEPosterior:
     posterior_gp
         A linpde-gp ``ConditionalGaussianProcess`` representing u | E.
         Hyperparameters of the underlying prior covariance must be frozen
-        before this wrapper is built; the underlying kernel adapter raises
-        :class:`NoHyperparamOptimization` if any caller attempts to retune.
+        before this wrapper is built.
     inequality_constraints
         A sequence of :class:`InequalityConstraint`. An empty sequence is
         permitted; with no constraints the wrapper recovers the
@@ -381,7 +353,7 @@ class ConstrainedLinPDEPosterior:
         Optional pre-built kernel adapter exposing ``posterior_gp`` under
         gp_constr's kernel API. When ``None`` (default) a
         :class:`LinPDEKernelAdapter` is built from ``posterior_gp`` — the
-        standard equality-conditioned path, unchanged. Supplying an adapter is
+        standard equality-conditioned path. Supplying an adapter is
         only needed for the *inequality-only* ablation arm, where
         ``posterior_gp`` is a bare prior GP (no equality side) and the adapter
         is a :class:`PriorKernelAdapter`; the adapter must expose the same
@@ -495,21 +467,15 @@ class ConstrainedLinPDEPosterior:
     # -------------------------------------------------------------------------
     # Internal: evaluate L_ineq m_E at virtual points
     # -------------------------------------------------------------------------
-    # We deliberately do *not* dispatch ``operator(self._posterior_gp).mean(X)``
-    # for derivative operators. That path applies ``operator`` to the prior's
-    # mean (often ``pn.functions.Zero``) and to the cross-covariances kLas,
-    # then re-assembles them via ``Mean._evaluate``. For ``operator =
-    # PartialDerivative`` this falls back to ``_jax_fallback`` which JAX-traces
-    # the prior mean. ``pn.functions.Zero.__call__`` does ``np.asarray(x)``,
-    # which raises ``TracerArrayConversionError`` because it has no JaxFunction
-    # path — a structural upstream limitation distinct from the
-    # ``_evaluate_jax`` typos collected in ``docs/upstream-issues.md``.
+    # For derivative operators we do not dispatch
+    # ``operator(self._posterior_gp).mean(X)``: that path JAX-traces the prior
+    # mean, which fails for ``pn.functions.Zero`` (see "Derivatives of the
+    # posterior mean" in ``docs/upstream-issues.md``).
     #
-    # Instead we evaluate ``L_ineq m_E`` by central finite differences on the
-    # *posterior* mean ``m_E``. ``m_E.__call__`` uses the numpy ``_evaluate``
-    # path, which works. With h=1e-4 the truncation error is O(h^2) ~ 1e-8,
-    # well below the constr_likelihood slack added at the inequality gram. For
-    # identity (boundedness) we evaluate ``m_E`` directly — exact, no FD.
+    # Instead we take central finite differences of the *posterior* mean ``m_E``.
+    # With h=1e-4 the truncation error is O(h^2) ~ 1e-8, well below the
+    # constr_likelihood slack added at the inequality gram. For identity
+    # (boundedness) we evaluate ``m_E`` directly.
     _FD_STEP = 1e-4
 
     def _evaluate_L_mean(self, kind: str, axis: int, Xv: np.ndarray) -> np.ndarray:
@@ -724,12 +690,9 @@ class ConstrainedLinPDEPosterior:
     def gp_constr_model(self) -> Any:
         """Underlying gp_constr.GPmodel — direct access for advanced use.
 
-        WARNING: do NOT call ``.optimize()`` on this. Calling optimize()
-        invokes the kernel's set_params/get_params/K_gradients, all of
-        which raise :class:`~linpde_gp_constrained.NoHyperparamOptimization`
-        in the kernel adapter. The two-stage integration freezes
-        equality-side hyperparameters before this wrapper is built;
-        re-tuning them here would silently break the framework.
+        WARNING: do NOT call ``.optimize()`` on this. The kernel adapter raises
+        :class:`~linpde_gp_constrained.NoHyperparamOptimization`, because
+        equality-side hyperparameters are frozen before this wrapper is built.
         """
         return self._gp_constr_model
 

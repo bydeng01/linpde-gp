@@ -2,19 +2,16 @@
 Real-data (SPX) figure: no-arbitrage value vs market liquidity.
 
 On a real SPX option chain the no-arbitrage inequalities add nothing when
-the chain is densely quoted (the data already pin the surface), but recover
-a large held-out-RMSE reduction as the chain is thinned toward an illiquid
-market --- the model-free constraints are worth most exactly where the
-quotes are sparse.
+the chain is densely quoted (the data already pin the surface), but reduce the
+held-out RMSE as the chain is thinned toward an illiquid market.
 
 Panels (shared y-axis):
   * a: paired seed-averaged held-out RMSE of quotes+E vs quotes+E+C against the
        retained-quote count n_obs (thinned SPX), with the dense-chain control
        marked at the right edge where the two arms coincide;
-  * b: the imposed-arbitrage violation rate (calendar) of each arm vs n_obs,
-       showing the constraints suppress arbitrage precisely in the sparse regime.
+  * b: the imposed-arbitrage violation rate (calendar) of each arm vs n_obs.
 
-Palette and editable-text rules are copied from figure.py.
+The palette and rcParams are copied from figure.py.
 
 Inputs (sweep_spx.py): black_scholes_spx_sweep.csv. The dense control point is
 read from bs_spx_numbers.tex if present, else annotated as "coincident".
@@ -67,10 +64,10 @@ mpl.rcParams.update(
     }
 )
 
-C_UNC = "#4D4D4D"  # neutral_dark   — quotes+E
-C_CON = "#0F4D92"  # blue_main      — quotes+E+C
-C_GAIN = "#8BCF8B"  # green_3        — RMSE reduction
-C_DENSE = "#767676"  # neutral_mid    — dense control marker
+C_UNC = "#4D4D4D"  # quotes+E
+C_CON = "#0F4D92"  # quotes+E+C
+C_GAIN = "#8BCF8B"  # RMSE reduction
+C_DENSE = "#767676"  # dense control marker
 
 
 def _load(csv_path):

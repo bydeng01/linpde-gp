@@ -1,5 +1,5 @@
 """
-Integration tests for LinPDEKernelAdapter — Layer B.
+Integration tests for LinPDEKernelAdapter.
 
 REQUIRES: linpde-gp, probnum, jax, numpy (the module is skipped if linpde-gp
 or probnum is not importable).

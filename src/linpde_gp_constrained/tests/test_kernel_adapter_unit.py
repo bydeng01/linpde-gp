@@ -1,5 +1,5 @@
 """
-Unit tests for LinPDEKernelAdapter — Layer A.
+Unit tests for LinPDEKernelAdapter.
 
 These tests do not require linpde-gp / probnum / jax to be installed. They
 verify only the adapter's plumbing using a hand-rolled mock posterior whose

@@ -203,9 +203,7 @@ def test_samples_satisfy_monotonicity_constraint():
     wrapper = ConstrainedLinPDEPosterior(posterior, constraints, constr_likelihood=1e-6)
 
     samples = wrapper.posterior_samples(Xv, n_samples=20)
-    # Verify the *underlying* truncated-MVN samples on u'(X_v) — i.e.
-    # the constraint distribution itself, not the predictive samples on u.
-    # Easier: check approximate monotonicity of each sampled function.
+    # Check approximate monotonicity of each sampled function.
     diffs = np.diff(samples, axis=1)  # (n_samples, len(Xv) - 1)
     # Slack: the bound is u'(x) >= 0 with constr_likelihood = 1e-6, plus a
     # generous numerical envelope. We only require *most* increments to be
@@ -278,9 +276,7 @@ def test_constraint_satisfaction_probability_diagnostic():
     assert 0.0 < p_ok <= 1.0
     assert p_ok > 0.5
 
-    # An impossible bound: a ≤ u ≤ a-eps. With LB > UB, our pre-check
-    # raises before ever reaching pmvnorm; instead use a tight bound that
-    # the data clearly violates.
+    # A bound that the data clearly violates.
     constraints_infeasible = [
         InequalityConstraint(
             operator=PartialDerivative(MultiIndex(0)),

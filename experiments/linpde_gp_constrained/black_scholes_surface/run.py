@@ -113,13 +113,11 @@ N_TEST = 40  # held-out quotes (fixed Halton, like the training set)
 
 # Inequality virtual boxes, one per block (3x3 each, d = 27 <= 48; R
 # truncated-MVN cost ~ O(d^2), cf. the n_v_axis comment in
-# poisson_2d_weak_form/run.py). Tuned away from a single shared starting
-# box [ln 0.75, ln 1.25] x [0.1, 0.9]: in the far wings and at
-# small T the no-arbitrage set is knife-edge around the truth (deep-ITM time
-# value -> 0 against the intrinsic bound, deep-OTM d_x c -> 0^-), so virtual
+# poisson_2d_weak_form/run.py). The boxes avoid the far wings and small T,
+# where the no-arbitrage set is knife-edge around the truth (deep-ITM time
+# value -> 0 against the intrinsic bound, deep-OTM d_x c -> 0^-): virtual
 # points there pin MC P(C|E) ~ 0 for any posterior and bias the truncated
-# mean away from the boundary-hugging truth. Each block sits where it is
-# informative but not saturated: (x_lo, x_hi, T_lo, T_hi).
+# mean away from the boundary-hugging truth. Format: (x_lo, x_hi, T_lo, T_hi).
 XV_BOXES = {
     "bounds": (np.log(0.85), np.log(1.15), 0.35, 0.85),
     "dx": (np.log(0.88), np.log(1.12), 0.35, 0.85),
@@ -127,7 +125,7 @@ XV_BOXES = {
 }
 N_V = 3  # 3x3 per block, d = 27 <= 48 (joint P(C|E) decays
 # roughly geometrically in the number of effectively
-# independent virtual conditions; 4x4 pinned it < 0.05)
+# independent virtual conditions; with 4x4 it is < 0.05)
 
 VIOL_TOL = 1e-4  # violation threshold on the eval grid (price scale 1)
 
@@ -986,7 +984,7 @@ def main(argv: list[str] | None = None) -> None:
 
     # Real-data flags. --thin N keeps N training quotes (the main illiquid
     # regime; default SPX_THIN); --dense keeps the whole chain (the negative
-    # control, where the data pin the surface and the inequalities are inert);
+    # control, where the data pin the surface and the inequalities have no effect);
     # --noise F sets the sigma_obs floor (default SPX_NOISE_FLOOR).
     def _opt(flag, cast, default):
         return cast(argv[argv.index(flag) + 1]) if flag in argv else default
@@ -1085,7 +1083,7 @@ def main(argv: list[str] | None = None) -> None:
             indent=2,
         )
 
-    # --- Snapshot plot (diagnostic only; the publication figure is figure.py).
+    # --- Snapshot plot (diagnostic only; the paper figure is figure.py).
     truth_grid = out["truth"].reshape(nx, nT) if out["synthetic"] else None
     fig, axes = plt.subplots(2, 2, figsize=(9, 7.5))
     panels = [

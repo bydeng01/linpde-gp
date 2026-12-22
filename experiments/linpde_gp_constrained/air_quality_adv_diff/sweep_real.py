@@ -681,13 +681,9 @@ def _write_tex(rows, Ns, snaps, out_dir) -> None:
 
 
 # -----------------------------------------------------------------------------
-# Figures: editable text, restrained palette (blue =
-# the proposed constrained method, neutrals for baselines/per-snapshot; green/red
-# reserved for directional cues, unused here), panel a as the main panel, one shared
-# frameless legend strip, y-limits tightened to the data, SVG (primary) + PDF +
-# TIFF@600 (no PNG).
+# Figures. Blue = constrained method, greys = baselines.
+# Written as SVG, PDF and TIFF (600 dpi).
 # -----------------------------------------------------------------------------
-# Palette: blue_main / blue_secondary / neutral_mid / neutral_light.
 _PAL = {
     "method": "#0F4D92",
     "method2": "#3775BA",
@@ -725,7 +721,7 @@ def _apply_pub_style() -> None:
 
 
 def _save_pub(fig, base) -> None:
-    """SVG (primary, editable text) + PDF + TIFF@600 (LZW). No PNG."""
+    """Save as SVG, PDF and TIFF (600 dpi, LZW)."""
     import matplotlib.pyplot as plt
 
     fig.savefig(f"{base}.svg", bbox_inches="tight")
