@@ -173,8 +173,7 @@ class ConditionalGaussianProcess(pn.randprocs.GaussianProcess):
             return BlockMatrix([[kLa.evaluate_linop(x) for kLa in self._kLas]])
 
         def __iter__(self) -> Iterator[ProcessVectorCrossCovariance]:
-            for kLa in self._kLas:
-                yield kLa
+            yield from self._kLas
 
     class Mean(JaxFunction):
         def __init__(

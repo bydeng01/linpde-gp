@@ -148,6 +148,10 @@ disable = [
     "missing-class-docstring",
     "missing-module-docstring",
     "missing-function-docstring",
+    "cyclic-import",
+    "duplicate-code",
+    "too-many-arguments",
+    "too-many-positional-arguments",
 ]
 
 [tool.pylint.format]

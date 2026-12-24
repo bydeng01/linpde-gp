@@ -19,7 +19,7 @@ class ConcatenatedLinearOperator(pn.linops.LinearOperator):
             shape_0 = sum(linop.shape[0] for linop in linops)
             assert all(linop.shape[1] == linops[0].shape[1] for linop in linops)
             shape_1 = linops[0].shape[1]
-        elif axis == 1:
+        else:
             assert all(linop.shape[0] == linops[0].shape[0] for linop in linops)
             shape_0 = linops[0].shape[0]
             shape_1 = sum(linop.shape[1] for linop in linops)
